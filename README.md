@@ -1,0 +1,251 @@
+# Doxito
+
+Doxito is a terminal agent for inspecting and managing Docker containers. Run `doxito` for a conversation with an animated mascot. Local English and Spanish rules work without a model; an optional model investigates through typed tools and proposes changes for individual approval.
+
+The current development line is **0.2.0, unreleased**. Release availability is not verified. The interface supports English and Spanish; model replies are requested in the selected language but remain model-generated. Documentation is English.
+
+## Demo
+
+Run `doxito --demo` to try Doxito with fictitious data, with no Docker or model connection. These are real screenshots of the TUI in demo mode (English UI, 104×30 terminal):
+
+![Start screen with the Doxito mascot](docs/screenshots/start.png)
+
+*Start screen.*
+
+![Diagnosis of a restarting container](docs/screenshots/diagnose.png)
+
+*"Are there any problems?": facts observed from the engine, hypotheses marked as unconfirmed and the next steps.*
+
+![Container inventory table](docs/screenshots/inventory.png)
+
+*"Show my containers".*
+
+![Approval dialog for restarting a container](docs/screenshots/approval.png)
+
+*Every change needs your confirmation in a dialog that shows the target and the engine.*
+
+## First use
+
+```sh
+doxito --demo
+doxito
+doxito doctor
+```
+
+A normal session uses your Docker configuration. If the engine cannot be reached, the TUI remains usable for help, `/doctor` and `/reconnect`. Doxito does not run `sudo` or change socket permissions.
+
+Without a configured model, the normal TUI offers guided setup. Choose a provider, model, destination and the **name of an environment variable** holding the key. The wizard probes reachability without a key or prompt, reviews the configuration, and activates a usable model without restarting. `Ahora no` or `Esc` keeps local rules. Reopen with `/setup`; replacing an existing file requires `Reemplazar` and first creates a numbered backup. Remote use also needs the [consent settings](#configuration).
+
+## Install and update
+
+This repository distributes binaries, installers, user documentation and issue reports. Doxito source code is private. Releases are published in [alefiengo/doxito](https://github.com/alefiengo/doxito/releases).
+
+Releases target Linux, macOS (`darwin`) and Windows on amd64 and arm64. When release assets are available, install from your user account:
+
+```sh
+curl -fsSLO https://github.com/alefiengo/doxito/releases/latest/download/install.sh
+sh ./install.sh
+```
+
+Windows PowerShell:
+
+```powershell
+Invoke-WebRequest https://github.com/alefiengo/doxito/releases/latest/download/install.ps1 -OutFile install.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+Unix installs to `~/.local/bin/doxito`; Windows to `%LOCALAPPDATA%\Programs\doxito\doxito.exe`. Add that directory to PATH if needed. Both verify the binary against `checksums.txt`.
+
+Windows binaries are unsigned. Smart App Control blocks them when it is on, including binaries downloaded by the installer or updater.
+
+| Setting | Effect |
+|---|---|
+| `DOXITO_VERSION` | Installer release tag; default `latest`. Does not pin `doxito update`. |
+| `DOXITO_INSTALL_BASE_URL` | Release mirror; default `https://github.com/alefiengo/doxito/releases`. Assets use `latest/download/<asset>` or `download/<tag>/<asset>`. |
+| `DOXITO_ALLOW_ROOT=1` | Unix installer-only root override. |
+
+Assets are `doxito-<os>-<arch>`, with `.exe` on Windows. A mirror used by the updater must also serve `<base>/latest` JSON with a stable `tag_name`.
+
+Run `doxito update` as the user owning the executable to install a newer stable version. The updater refuses root and requires write access to the executable's directory. Checksums provide integrity, not publisher authentication; see [release integrity](#privacy) for replacement behavior and platform verification limits.
+
+## Uninstall
+
+Close Doxito, then remove its executable:
+
+```sh
+rm -- "$HOME/.local/bin/doxito"
+```
+
+Windows PowerShell:
+
+```powershell
+Remove-Item -LiteralPath "$env:LOCALAPPDATA\Programs\doxito\doxito.exe"
+```
+
+These are the default installer locations; if you moved the executable, remove that copy. Configuration and saved sessions remain in the locations described below. Remove those files separately if you also want to discard your settings and saved conversations.
+
+## Command line
+
+```text
+doxito                                Open the TUI
+doxito --demo                         Open the fictitious-data TUI
+doxito ps [-a|--all] [--json]          List containers
+doxito logs <container> [--tail N]     Show recent logs (default 100, range 1–5000)
+doxito inspect <container> [--json]    Show container details
+doxito -p [question]                  Answer once; omitted question comes from stdin
+doxito --resume [id]                  Select or continue a saved conversation
+doxito doctor                        Check Docker, Compose availability and the model endpoint
+doxito config                        Show configuration status
+doxito config init [path]             Create the commented example without overwriting
+doxito update                        Check for a newer stable release and install it
+doxito version                       Show build version, commit, Go version and platform
+doxito --help                        Show help
+```
+
+A container reference is an exact case-sensitive name, full ID or ID prefix of at least four characters. Ambiguous matches are rejected with candidates. For `logs` and `inspect`, the reference may precede or follow flags. `--json` emits sanitized JSON without color or decoration. CLI commands have no mascot.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Success |
+| 1 | Error |
+| 2 | Usage error |
+| 3 | Engine unavailable or permission denied |
+| 4 | Container not found or ambiguous reference |
+
+Errors use stderr with the prefix `doxito:`.
+
+### Print mode and saved sessions
+
+```sh
+doxito -p 'What does a volume do?'
+printf '%s\n' 'Which containers are stopped?' | doxito --demo -p
+doxito -p 'Show my containers' --allow-remote
+```
+
+Print mode writes one reply, tool activity and inventory blocks to stdout; diagnostics go to stderr. Redirected output is plain text; terminal output can render Markdown and color. Remote requests require both `privacy.remote_allowed` and `--allow-remote`; add `--share-logs` to permit log excerpts. Without remote consent, local rules answer. Print/resume offer read tools only and reject unsolicited mutation calls with a TUI-required result. They never execute actions or offer guided setup.
+
+Saving is off by default. Enable it for print/resume:
+
+```toml
+[session]
+save = true
+max_sessions = 20
+```
+
+Sessions are JSON under `$XDG_STATE_HOME/doxito/sessions`, defaulting to `~/.local/state/doxito/sessions`. Retention keeps the most recently updated sessions. `doxito --resume` offers a number or ID; `doxito --resume <id>` shows the transcript and accepts follow-ups until an empty line or EOF. For one follow-up, use `doxito --resume <id> -p 'Dame un ejemplo'`. Remote sharing of saved context requires **both** consent flags because saved answers may contain logs. The TUI does not save sessions. See [storage and redaction limits](#privacy).
+
+## Chat
+
+Try `Show my containers`, `Which containers are stopped?`, `Why did api-server crash?`, or `Restart api-server` (or the Spanish equivalents, such as `¿Por qué se cayó api-server?`). Local rules use a fixed vocabulary. Slash commands stay local when a model is active.
+
+| Command | Effect |
+|---|---|
+| `/ps [-a]` | Running containers; `-a` includes all. |
+| `/logs <name> [N]` | Recent log lines. |
+| `/inspect <name>` | Container details. |
+| `/diagnose [name]` | Diagnose one container or all containers. |
+| `/doctor` | Engine connection diagnostics. |
+| `/engine` | Engine status. |
+| `/start <name>`, `/stop <name>`, `/restart <name>` | Propose a lifecycle action. |
+| `/explain <topic>` | Explain a concept or exit code. |
+| `/model [provider model]` | Show or switch the session's model. |
+| `/config` | Configuration path and active provider/model. |
+| `/setup` | Guided model configuration. |
+| `/clear` | Clear transcript, model history and action/name records; retain consent. |
+| `/help` | Help. |
+| `/reconnect` | Reconnect and restart event monitoring. |
+
+English command names work in both UI languages. Spanish aliases `/motor`, `/ayuda`, `/explica`, `/diagnostico` and `/reconectar` also work in both; help and completion use the UI language.
+
+`Enter` sends; `Up`/`Down` navigate input history; `PgUp`/`PgDn` scroll; `?` or `/help` opens help; `Ctrl+C` quits. Type `/` or `@` for command or container-name completion; `Tab`/`Enter` accepts and `Esc` dismisses. `Esc` interrupts a reply and can retain a sanitized partial. Model status shows locality, token usage and an estimate when a model price is known.
+
+### Actions and approval
+
+Every proposed action has its own `Confirm action` dialog (`Confirmar acción` in Spanish), initially focused on `Cancel`. It shows the target, engine, endpoint, expected effect, expiry and, for model requests, the reason. Proposals are single use and expire after two minutes. Scroll long reviews with arrows or PgUp/PgDn: `Confirmar` is enabled only after every body line has been displayed. Resizing preserves completed logical-line coverage; End, paste and held/rapid decision keys cannot bypass review.
+
+Local rules propose start/stop/restart. With a model configured, the additional actions are image pull, container run, Compose project create/up/down and removal of a stopped managed container outside Compose. Creation uses typed specifications; Compose files are rendered in a new working-directory subfolder, and file creation alone starts no services. Removal is limited to stopped managed containers outside Compose; Compose down preserves volumes. Creation uses restricted typed specifications with loopback port defaults and checks on binds and privileges; these checks do not sandbox an untrusted image.
+
+Only the TUI executes after approval, then reports observed verification or failure. A suspended model turn continues with that result, denial or expiry. During approved execution, `Esc` stops waiting while the action continues within its execution deadline; its late result is displayed without another model request.
+
+Ask `What did you do?` (`¿Qué hiciste?`) for the code-rendered `Actions in this session` recap, available with or without a model and preserved across `/setup`. Inventory tables and outcome blocks come from code; model explanations remain untrusted. See [answer-trust limits](#privacy).
+
+## Configuration
+
+Use `/setup`, or `doxito config init [path]` and edit the resulting example. Discovery selects `$DOXITO_CONFIG`, otherwise an absolute `$XDG_CONFIG_HOME/doxito/config.toml`, otherwise `~/.config/doxito/config.toml`. An explicit `config init` path overrides discovery; explicit paths and `DOXITO_CONFIG` may be relative. Set `[ui] language = "en"` or `"es"` to choose English or Spanish, including model replies. When unset, the first non-empty `LC_ALL`, `LC_MESSAGES`, or `LANG` selects Spanish if it starts with `es`; all other values (including empty, `C`, and `POSIX`) select English. On Windows, when all three variables are empty, Doxito uses the user default UI language. `/config` and `doxito config` show the active language and its source. Guided setup preserves the language.
+
+The example generated by `doxito config init` documents defaults, provider examples, timeouts, privacy, action policy and session retention. Its provider/model names are illustrative; live availability is not verified. Uncomment `[llm]` and exactly one provider example. Provider presets are:
+
+| Provider | Protocol and default base URL |
+|---|---|
+| `anthropic` | Messages: `https://api.anthropic.com` |
+| `openai` | Chat Completions: `https://api.openai.com/v1` |
+| `gemini` | Chat Completions: `https://generativelanguage.googleapis.com/v1beta/openai` |
+| `ollama` | Native chat: `http://localhost:11434` |
+| `openai-compatible` | Chat Completions: required custom `base_url`, including any API prefix. |
+
+Keys come from the environment variable named by `api_key_env`; a literal `api_key` field is rejected. Remote destinations require HTTPS, a key and `[privacy] remote_allowed = true`. Before the first remote request, the TUI offers `Permitir`, `Permitir incluyendo logs` and `No permitir`. Denial or `Esc` uses local rules. Consent belongs to the session and destination; changing only the model preserves it, changing endpoint or locality resets it. Loopback destinations need no consent and can receive logs. See [exact data flows](#privacy).
+
+`/model <provider> <model>` changes only the session. The configured provider retains its base URL/key-variable setting; other presets use their defaults and conventional key variables (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OLLAMA_API_KEY`). Local Ollama can work without a key. Switching to `openai-compatible` requires it to be the configured provider. Switching is available after successful model activation.
+
+`doxito doctor` independently checks the engine and model endpoint. Its unauthenticated HEAD probe establishes reachability, not valid credentials or model availability; remote probing is skipped unless remote access is enabled. `/doctor` is the engine-only chat command.
+
+### Environment
+
+| Variable | Effect |
+|---|---|
+| `DOCKER_HOST` | Engine endpoint; takes precedence over `DOCKER_CONTEXT` in this implementation. |
+| `DOCKER_CONTEXT` | Context, otherwise selected from Docker's `config.json`. |
+| `DOCKER_CONFIG` | Docker configuration directory; default `~/.docker`. |
+| `DOCKER_TLS`, `DOCKER_TLS_VERIFY`, `DOCKER_CERT_PATH` | Enable verified TLS for TCP; certificate directory supplies optional CA/client material. |
+| `NO_COLOR` | Any nonempty value disables color. |
+| `DOXITO_REDUCED_MOTION=1` | Disable animations. |
+| `DOXITO_ASCII=1` | ASCII mascot. An explicitly non-UTF-8 locale also selects ASCII. |
+| `TERM=dumb` | Plain rendering, ASCII, no color or animation. |
+| `DOXITO_DEBUG_LOG` | Append metadata-only provider traces; [fields and privacy limits](#privacy). |
+| `DOXITO_DEBUG_LOG_CONTENT` | Set to `1` with `DOXITO_DEBUG_LOG` for sensitive, redacted model/guard content traces in the TUI; [privacy limits](#privacy). |
+
+Content tracing is off by default. The explicit `DOXITO_DEBUG_LOG_CONTENT=1` opt-in records model answer text before presentation filtering and sentences removed by the guards. Treat the trace as sensitive even after best-effort secret redaction; review it before sharing. Print/resume sessions do not write content traces.
+
+Connections support `unix://`, Windows `npipe://` and `tcp://` with verified TLS. Plain TCP is restricted to loopback. `ssh://` and contexts requesting skipped TLS verification are rejected.
+
+## Verification status
+
+Status reviewed **2026-12-02**. Build targets and test fixtures do not establish native runtime support.
+
+| Area | Evidence and limits |
+|---|---|
+| Linux amd64, Docker TUI | Live approval, run (container creation and start), stop and managed-container removal were verified with a model through an OpenAI-compatible gateway and with the Anthropic protocol through a gateway. Compose create, up and down also executed and were verified in both protocols; Compose testing recorded presentation and query failures, and the Anthropic down required an explicit retry. These results do not validate all model prose or requests. |
+| Linux installer and updater | Download, checksum verification, tamper rejection and executable replacement were verified against loopback mirrors. The updater mechanism used derived stable-release metadata; a real published stable release was **not verified**. |
+| Windows installer | Download, checksum verification and tamper rejection were verified in Windows PowerShell 5.1. The shipped script is UTF-8 with BOM, so accented messages are emitted correctly in the console code page. |
+| Windows runtime and TUI | **Not verified**: Smart App Control blocked the unsigned binary on the test machine before it could run. The Windows updater and Compose runtime are also **not verified**. |
+| Native macOS; Linux/Windows arm64 | Release targets exist; native runtime behavior is **not verified**. |
+| Model providers | Live Linux checks used an OpenAI-compatible gateway and the Anthropic protocol through a gateway. The direct Anthropic API, other live destinations and Podman model behavior are **not verified**. |
+| Podman | Product-name detection has mock coverage through the Docker adapter. Podman behavior is **not verified**; no dedicated adapter exists. |
+
+Limitations: event monitoring requires `/reconnect` after disconnection; log truncation can hide evidence; local vocabulary/scope checks can reject unfamiliar phrasing; Unicode width can misalign the mascot (use ASCII). There is no prune, general-purpose shell/exec tool, volume-removal action or unmanaged-container removal. Typed container commands still run programs from the selected image; see [security](#privacy).
+
+## Privacy
+
+With no model configured, ordinary conversation contacts the engine only. Guided setup and `doctor` can probe an allowed model destination without a key or prompt; this checks reachability, not credentials or model availability.
+
+When a model is active, requests include system instructions and tool schemas, sanitized questions and bounded recent history, and bounded tool results. Tool results can include container names, short IDs, image references, lifecycle and health facts, diagnoses, engine metadata, resource summaries, usage, events and action decisions or observations. Recognized inventory questions send the same inventory results Doxito displays before the model answers.
+
+Remote requests require configuration permission and session consent for the destination. Log excerpts require separate log permission; print mode uses `--allow-remote` and `--share-logs`. Loopback providers need no consent dialog and can receive logs. A loopback server may forward data elsewhere; Doxito cannot verify where it ultimately goes. Providers may retain data under policies Doxito does not verify.
+
+Structured inspection results omit container environment values, mounts and command lines. Creation results omit environment values, generated secret values, absolute host paths and raw Compose stderr. These omissions do not remove sensitive text from questions, resource names, model arguments or shared logs. Sanitization is not secret removal. Keys are read from the named environment variable and sent as provider authentication headers.
+
+Saved sessions and optional content traces use best-effort redaction, not encryption. Unknown secrets, personal data and logs can remain. Treat them as private and review them before sharing. Remote sharing of saved context requires both consent flags because saved answers may contain logs. The TUI does not save sessions; print/resume do not write content traces.
+
+Installers and the updater check SHA-256 from the same release origin as the binary. Checksums detect corruption but do not authenticate the publisher; an attacker controlling both assets can replace both. Installers and the updater do not verify signatures or provenance attestations. A downloaded installer does not authenticate itself. Unix replacement renames the verified binary over the executable; Windows moves the old executable to `.old` and attempts restoration if replacement fails. Native Windows updater behavior remains unverified.
+
+Model explanations are untrusted and can be wrong even when a displayed inventory table is correct. Local vocabulary checks, presentation guards and typed action policy have limits; review every proposal and its target. Approved partial changes are not automatically rolled back. Typed container commands can run programs from the selected image.
+
+## Security and issues
+
+Report ordinary bugs through [Issues](https://github.com/alefiengo/doxito/issues), without keys, private logs or other sensitive data. Report vulnerabilities privately using the [security policy](SECURITY.md).
+
+## License
+
+Proprietary software. © 2026 José Alejandro Fiengo Vega. All rights reserved. Use is free for personal and commercial work under the [Doxito Terms of Use](TERMS.md); redistribution and modification are restricted. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
+
+Doxito is not affiliated with or endorsed by Docker or Podman; those names are used only to describe the engines it connects to.

@@ -1,0 +1,37 @@
+# Changelog
+
+## 0.2.0 — unreleased
+
+Doxito adds model-assisted Docker investigation, individual action approval and guided setup. Local rules remain available without a model.
+
+### Added
+
+- Three provider protocols: Anthropic Messages, OpenAI-compatible Chat Completions and Ollama chat. Five configuration kinds, remote consent per session/destination and separate log permission.
+- Typed read tools for containers, diagnoses, images, volumes, networks, one-shot usage and bounded past events; code-rendered inventory tables and tool activity.
+- Deterministic inventory reads before the model answers, with fresh queries across turns and one-use duplicate suppression within the first tool batch.
+- Code-computed totals from complete inventory queries, including rows omitted from tables: container states and image repositories, image size sums, volume kinds/drivers and network drivers/internal counts.
+- Local proposals for explicit start/stop/restart, pull, run, managed removal and resolved Compose down requests when the model produces no matching proposal; the same policy and approval dialog apply. Compose create/up remain model-only.
+- English UI and local rules alongside Spanish, explicit language configuration, locale selection and Windows UI-language fallback.
+- Suspended model turns with individual approval for start/stop/restart/pull, run, Compose create/up/down and stopped managed-container removal. Backend policy, complete scrollable review and observed verification apply before continuation.
+- Generated Compose secrets, private `.env` creation, loopback port defaults and `[actions] allow_public_ports`.
+- Streaming/Markdown, command/container completion, model/token status, `/model`, `/config`, `/setup` and `/clear`.
+- Guided configuration with review, backup before replacement and activation without restarting.
+- Print mode, opt-in redacted session storage/resume, provider/Compose diagnostics and configuration commands.
+- Checksum-verifying Unix/Windows installers, self-update and a six-target release workflow.
+- Stable request prefixes, intent-selected tool groups, bounded history, old-read-result elision and metadata-only provider tracing.
+- Explicit opt-in sensitive model/guard content traces for the TUI, with best-effort redaction.
+- Proprietary license and terms of use, third-party notices and a security reporting policy.
+
+### Changed and fixed
+
+- Closed-source distribution: private source and public binary releases with installers, user documentation, terms and bundled third-party licenses.
+
+- Renamed the product to Doxito, including the command, configuration paths, environment variables and release assets.
+- Print/resume offer reads only and reject unsolicited mutations; remote flags permit data sharing only.
+- Code-rendered action recaps work in local sessions and survive `/setup`; `/clear` clears the shared action/name ledger.
+- Model outcome narration is filtered heuristically across final, proposal and interrupted text and previews; explicit image tags/digests require matching references in the name guard.
+- YAML/Compose secret scalar redaction handles complete values and legacy records; pattern matching remains best effort.
+- Event count refresh and expected-exit handling, configured stop signals and bounded event windows support diagnosis without treating exit codes as proof of an initial signal.
+- The system prompt and interface retain their selected language; model replies are requested in that language.
+- `/reconnect` works in both languages alongside Spanish aliases; English help lists English command names. Setup preserves locale detection unless the language was explicitly configured.
+- English noun-last action targets, event detail headings and health check terminology; UTF-8 BOM for Windows installer accents; specific update errors for invalid release metadata or prerelease tags.
