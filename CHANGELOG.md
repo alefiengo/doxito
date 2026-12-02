@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 — unreleased
+## 0.2.0 — 2026-12-02
 
 Doxito adds model-assisted Docker investigation, individual action approval and guided setup. Local rules remain available without a model.
 

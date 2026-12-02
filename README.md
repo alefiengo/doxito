@@ -56,7 +56,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 
 Unix installs to `~/.local/bin/doxito`; Windows to `%LOCALAPPDATA%\Programs\doxito\doxito.exe`. Add that directory to PATH if needed. Both verify the binary against `checksums.txt`.
 
-Windows binaries are unsigned. Smart App Control blocks them when it is on, including binaries downloaded by the installer or updater.
+Windows binaries are unsigned. Smart App Control blocks them when it is on, including binaries downloaded by the installer or updater. On those machines, run the Linux binary inside WSL 2 with Docker Desktop's WSL integration instead; that combination was verified live on 2026-12-02.
 
 | Setting | Effect |
 |---|---|
