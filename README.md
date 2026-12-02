@@ -2,7 +2,7 @@
 
 Doxito is a terminal agent for inspecting and managing Docker containers. Run `doxito` for a conversation with an animated mascot. Local English and Spanish rules work without a model; an optional model investigates through typed tools and proposes changes for individual approval.
 
-The current development line is **0.2.0, unreleased**. Release availability is not verified. The interface supports English and Spanish; model replies are requested in the selected language but remain model-generated. Documentation is English.
+The current version is **0.2.0** (2026-12-02). The interface supports English and Spanish; model replies are requested in the selected language but remain model-generated. Documentation is English.
 
 ## Demo
 
@@ -40,7 +40,7 @@ Without a configured model, the normal TUI offers guided setup. Choose a provide
 
 This repository distributes binaries, installers, user documentation and issue reports. Doxito source code is private. Releases are published in [alefiengo/doxito](https://github.com/alefiengo/doxito/releases).
 
-Releases target Linux, macOS (`darwin`) and Windows on amd64 and arm64. When release assets are available, install from your user account:
+Releases target Linux, macOS (`darwin`) and Windows on amd64 and arm64. Install from your user account:
 
 ```sh
 curl -fsSLO https://github.com/alefiengo/doxito/releases/latest/download/install.sh
@@ -215,6 +215,7 @@ Status reviewed **2026-12-02**. Build targets and test fixtures do not establish
 | Area | Evidence and limits |
 |---|---|
 | Linux amd64, Docker TUI | Live approval, run (container creation and start), stop and managed-container removal were verified with a model through an OpenAI-compatible gateway and with the Anthropic protocol through a gateway. Compose create, up and down also executed and were verified in both protocols; Compose testing recorded presentation and query failures, and the Anthropic down required an explicit retry. These results do not validate all model prose or requests. |
+| Public release v0.2.0 | Installed on Linux amd64 with `install.sh` from GitHub Releases without authentication; the binary matched `checksums.txt`, and `doxito update` reported v0.2.0 as the latest stable version (2026-12-02). |
 | Linux installer and updater | Download, checksum verification, tamper rejection and executable replacement were verified against loopback mirrors. The updater mechanism used derived stable-release metadata; a real published stable release was **not verified**. |
 | Windows installer | Download, checksum verification and tamper rejection were verified in Windows PowerShell 5.1. The shipped script is UTF-8 with BOM, so accented messages are emitted correctly in the console code page. |
 | Windows runtime and TUI | **Not verified**: Smart App Control blocked the unsigned binary on the test machine before it could run. The Windows updater and Compose runtime are also **not verified**. |
