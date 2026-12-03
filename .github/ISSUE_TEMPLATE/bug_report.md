@@ -10,7 +10,7 @@ Do not paste API keys, tokens, passwords, private logs or other sensitive data. 
 
 **Operating system and architecture**:
 
-**Engine kind and version** (for example, Docker or Podman):
+**Engine kind and version** (Docker):
 
 **Provider kind** (for example, `anthropic`, `openai`, `gemini`, `ollama`, `openai-compatible`, or no model; no keys):
 

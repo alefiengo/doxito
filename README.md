@@ -1,3 +1,5 @@
+**English** | [Español](README.es.md)
+
 # Doxito
 
 Doxito is an AI agent for Docker in your terminal: ask in plain language, it investigates with real tools, and every change waits for your approval. It works with Anthropic, OpenAI, Google Gemini, Ollama (local), or any OpenAI-compatible endpoint. Without a model, local English and Spanish rules still answer common requests. Docker only; Podman is not supported yet.
@@ -6,7 +8,7 @@ Doxito is an AI agent for Docker in your terminal: ask in plain language, it inv
 
 *Real demo-mode output with a Claude model (`claude-sonnet-5-5`) and sample data.*
 
-The current version is **0.2.1** (2026-12-03). The interface supports English and Spanish; model replies are requested in the selected language but remain model-generated. Documentation is English.
+The current version is **0.2.2** (2026-12-03). The interface supports English and Spanish; model replies are requested in the selected language but remain model-generated. Documentation is in English; this README is also available in [Spanish](README.es.md).
 
 ## Quick start
 
@@ -136,6 +138,7 @@ doxito config                        Show configuration status
 doxito config init [path]             Create the commented example without overwriting
 doxito update                        Check for a newer stable release and install it
 doxito version                       Show build version, commit, Go version and platform
+doxito licenses                      Show the license and third-party notices
 doxito --help                        Show help
 ```
 
@@ -259,7 +262,9 @@ Limitations: event monitoring requires `/reconnect` after disconnection; log tru
 
 ## Privacy
 
-With no model configured, ordinary conversation contacts the engine only. Guided setup and `doctor` can probe an allowed model destination without a key or prompt; this checks reachability, not credentials or model availability.
+Doxito has no telemetry, analytics or crash reporting. It contacts GitHub only when you run `doxito update`; requests to a remote model provider require your consent, while loopback providers need no consent dialog. Guided setup and `doctor` may send a reachability probe to an allowed model destination with no key and no prompt.
+
+With no model configured, ordinary conversation contacts the engine only. Reachability probes do not check credentials or model availability.
 
 When a model is active, requests include system instructions and tool schemas, sanitized questions and bounded recent history, and bounded tool results. Tool results can include container names, short IDs, image references, lifecycle and health facts, diagnoses, engine metadata, resource summaries, usage, events and action decisions or observations. Recognized inventory questions send the same inventory results Doxito displays before the model answers.
 
@@ -279,6 +284,6 @@ Report ordinary bugs through [Issues](https://github.com/alefiengo/doxito/issues
 
 ## License
 
-Proprietary software. © 2026 José Alejandro Fiengo Vega. All rights reserved. Use is free for personal and commercial work under the [Doxito Terms of Use](TERMS.md); redistribution and modification are restricted. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
+Doxito is free to use; modification and redistribution are prohibited except for internal mirrors of unmodified official release files, and it is provided as-is (see [LICENSE](LICENSE)). Third-party notices are included in [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES) and available via `doxito licenses`.
 
 Doxito is not affiliated with or endorsed by Docker.

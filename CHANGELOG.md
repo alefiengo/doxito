@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.2 — 2026-12-03
+
+### Added
+
+- Embed LICENSE and THIRD_PARTY_NOTICES in every binary, so third-party licenses now ship inside the installed executable.
+- Add `doxito licenses` to print the embedded license and third-party notices offline, with English and Spanish help.
+- Add a Spanish README (`README.es.md`) with Spanish interface screenshots, linked from the English README.
+- State the absence of telemetry, analytics and crash reporting, and explain update requests, model consent and reachability probes in the README Privacy section.
+
+### Changed
+
+- Replace bespoke terms with a short LICENSE granting free use, allowing internal mirrors of unmodified official release files, and including the standard MIT warranty and liability disclaimer; an open-source license is planned later.
+- Align the README License section with LICENSE and document third-party notices via `doxito licenses`.
+- Check every release binary's dependency versions and Apache-2.0 NOTICE files against THIRD_PARTY_NOTICES before staging release assets.
+
 ## 0.2.1 — 2026-12-03
 
 ### Changed
