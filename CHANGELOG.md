@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1 — 2026-12-03
+
+### Changed
+
+- Demo mode uses the configured model with the usual remote consent, separate log permission and local fallbacks. Docker stays disconnected; approved TUI actions affect only the sample engine.
+- Reorganize the README around AI setup, provider configuration and model-assisted demo screenshots.
+- State that Podman is not supported; Docker is the supported engine.
+
 ## 0.2.0 — 2026-12-02
 
 Doxito adds model-assisted Docker investigation, individual action approval and guided setup. Local rules remain available without a model.

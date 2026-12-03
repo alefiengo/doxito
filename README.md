@@ -1,46 +1,16 @@
 # Doxito
 
-Doxito is a terminal agent for inspecting and managing Docker containers. Run `doxito` for a conversation with an animated mascot. Local English and Spanish rules work without a model; an optional model investigates through typed tools and proposes changes for individual approval.
+Doxito is an AI agent for Docker in your terminal: ask in plain language, it investigates with real tools, and every change waits for your approval. It works with Anthropic, OpenAI, Google Gemini, Ollama (local), or any OpenAI-compatible endpoint. Without a model, local English and Spanish rules still answer common requests. Docker only; Podman is not supported yet.
 
-The current version is **0.2.0** (2026-12-02). The interface supports English and Spanish; model replies are requested in the selected language but remain model-generated. Documentation is English.
+![AI diagnosis of a restarting sample container](docs/screenshots/ai-diagnosis.png)
 
-## Demo
+*Real demo-mode output with a Claude model (`claude-sonnet-5-5`) and sample data.*
 
-Run `doxito --demo` to try Doxito with fictitious data, with no Docker or model connection. These are real screenshots of the TUI in demo mode (English UI, 104×30 terminal):
+The current version is **0.2.1** (2026-12-03). The interface supports English and Spanish; model replies are requested in the selected language but remain model-generated. Documentation is English.
 
-![Start screen with the Doxito mascot](docs/screenshots/start.png)
+## Quick start
 
-*Start screen.*
-
-![Diagnosis of a restarting container](docs/screenshots/diagnose.png)
-
-*"Are there any problems?": facts observed from the engine, hypotheses marked as unconfirmed and the next steps.*
-
-![Container inventory table](docs/screenshots/inventory.png)
-
-*"Show my containers".*
-
-![Approval dialog for restarting a container](docs/screenshots/approval.png)
-
-*Every change needs your confirmation in a dialog that shows the target and the engine.*
-
-## First use
-
-```sh
-doxito --demo
-doxito
-doxito doctor
-```
-
-A normal session uses your Docker configuration. If the engine cannot be reached, the TUI remains usable for help, `/doctor` and `/reconnect`. Doxito does not run `sudo` or change socket permissions.
-
-Without a configured model, the normal TUI offers guided setup. Choose a provider, model, destination and the **name of an environment variable** holding the key. The wizard probes reachability without a key or prompt, reviews the configuration, and activates a usable model without restarting. `Ahora no` or `Esc` keeps local rules. Reopen with `/setup`; replacing an existing file requires `Reemplazar` and first creates a numbered backup. Remote use also needs the [consent settings](#configuration).
-
-## Install and update
-
-This repository distributes binaries, installers, user documentation and issue reports. Doxito source code is private. Releases are published in [alefiengo/doxito](https://github.com/alefiengo/doxito/releases).
-
-Releases target Linux, macOS (`darwin`) and Windows on amd64 and arm64. Install from your user account:
+Install from your user account:
 
 ```sh
 curl -fsSLO https://github.com/alefiengo/doxito/releases/latest/download/install.sh
@@ -53,6 +23,69 @@ Windows PowerShell:
 Invoke-WebRequest https://github.com/alefiengo/doxito/releases/latest/download/install.ps1 -OutFile install.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
+
+Run `doxito`. Without a configured model, **Set up an AI model** opens right away:
+
+![Guided AI model setup](docs/screenshots/setup.png)
+
+Choose your provider ([provider selection screenshot](docs/screenshots/setup-provider.png)), model and destination. Put the key in an environment variable you name; setup stores only that variable's name, never the key in the file. Then ask `Are there any problems?`.
+
+## Connect a model
+
+Choose a provider in guided setup, or configure one of these presets:
+
+| Provider | Protocol and default base URL |
+|---|---|
+| `anthropic` | Messages: `https://api.anthropic.com` |
+| `openai` | Chat Completions: `https://api.openai.com/v1` |
+| `gemini` | Chat Completions: `https://generativelanguage.googleapis.com/v1beta/openai` |
+| `ollama` | Native chat: `http://localhost:11434` |
+| `openai-compatible` | Chat Completions: required custom `base_url`, including any API prefix. |
+
+These minimal examples use the same keys and illustrative model names as the configuration example; live model availability is not verified. Use one `[llm]` block.
+
+Hosted OpenAI (set `OPENAI_API_KEY` in your environment):
+
+```toml
+[llm]
+provider = "openai"
+model = "gpt-4o"
+api_key_env = "OPENAI_API_KEY"
+
+[privacy]
+remote_allowed = true
+```
+
+Local Ollama (no API key required):
+
+```toml
+[llm]
+provider = "ollama"
+model = "llama3.1"
+base_url = "http://localhost:11434"
+```
+
+Remote destinations require HTTPS, a key, `[privacy] remote_allowed = true` and session consent before the first request (`--allow-remote` in print mode). Log excerpts require a separate log permission (`--share-logs` in print mode).
+
+Use `/model` to see the current model or `/model <provider> <model>` to switch it for the session. Use `/setup` to open guided configuration; it activates a usable model without restarting.
+
+## Try it without touching your Docker
+
+Run `doxito --demo` to try Doxito with sample data and your configured model, if any. It never connects to Docker; approved actions affect only the sample engine. Remote models require the usual privacy setting and session consent (`--allow-remote` in print mode); log sharing remains a separate choice. Without a model, local rules answer and setup stays closed; `/setup` is unavailable in demo.
+
+![Container inventory with a configured model and sample data](docs/screenshots/ai-inventory.png)
+
+*Real demo-mode output with a configured model and sample data.*
+
+![Approval dialog for restarting a sample container](docs/screenshots/approval.png)
+
+*Every change needs your confirmation in a dialog that shows the target and the engine.*
+
+## Install and update
+
+This repository distributes binaries, installers, user documentation and issue reports. Doxito source code is private. Releases are published in [alefiengo/doxito](https://github.com/alefiengo/doxito/releases).
+
+Releases target Linux, macOS (`darwin`) and Windows on amd64 and arm64. See [Quick start](#quick-start) for install commands.
 
 Unix installs to `~/.local/bin/doxito`; Windows to `%LOCALAPPDATA%\Programs\doxito\doxito.exe`. Add that directory to PATH if needed. Both verify the binary against `checksums.txt`.
 
@@ -67,6 +100,10 @@ Windows binaries are unsigned. Smart App Control blocks them when it is on, incl
 Assets are `doxito-<os>-<arch>`, with `.exe` on Windows. A mirror used by the updater must also serve `<base>/latest` JSON with a stable `tag_name`.
 
 Run `doxito update` as the user owning the executable to install a newer stable version. The updater refuses root and requires write access to the executable's directory. Checksums provide integrity, not publisher authentication; see [release integrity](#privacy) for replacement behavior and platform verification limits.
+
+A normal session uses your Docker configuration. If the engine cannot be reached, the TUI remains usable for help, `/doctor` and `/reconnect`. Doxito does not run `sudo` or change socket permissions.
+
+Run `doxito doctor` to check Docker, Compose availability and the model endpoint.
 
 ## Uninstall
 
@@ -88,7 +125,7 @@ These are the default installer locations; if you moved the executable, remove t
 
 ```text
 doxito                                Open the TUI
-doxito --demo                         Open the fictitious-data TUI
+doxito --demo                         Open the sample-data TUI; use your configured model if any
 doxito ps [-a|--all] [--json]          List containers
 doxito logs <container> [--tail N]     Show recent logs (default 100, range 1–5000)
 doxito inspect <container> [--json]    Show container details
@@ -171,25 +208,19 @@ Ask `What did you do?` (`¿Qué hiciste?`) for the code-rendered `Actions in thi
 
 ## Configuration
 
+The wizard probes reachability without a key or prompt, reviews the configuration, and activates a usable model without restarting. `Ahora no` or `Esc` keeps local rules. Reopen with `/setup`; replacing an existing file requires `Reemplazar` and first creates a numbered backup.
+
 Use `/setup`, or `doxito config init [path]` and edit the resulting example. Discovery selects `$DOXITO_CONFIG`, otherwise an absolute `$XDG_CONFIG_HOME/doxito/config.toml`, otherwise `~/.config/doxito/config.toml`. An explicit `config init` path overrides discovery; explicit paths and `DOXITO_CONFIG` may be relative. Set `[ui] language = "en"` or `"es"` to choose English or Spanish, including model replies. When unset, the first non-empty `LC_ALL`, `LC_MESSAGES`, or `LANG` selects Spanish if it starts with `es`; all other values (including empty, `C`, and `POSIX`) select English. On Windows, when all three variables are empty, Doxito uses the user default UI language. `/config` and `doxito config` show the active language and its source. Guided setup preserves the language.
 
-The example generated by `doxito config init` documents defaults, provider examples, timeouts, privacy, action policy and session retention. Its provider/model names are illustrative; live availability is not verified. Uncomment `[llm]` and exactly one provider example. Provider presets are:
+The example generated by `doxito config init` documents defaults, provider examples, timeouts, privacy, action policy and session retention. To configure a provider manually, uncomment `[llm]` and exactly one provider example; see [Connect a model](#connect-a-model).
 
-| Provider | Protocol and default base URL |
-|---|---|
-| `anthropic` | Messages: `https://api.anthropic.com` |
-| `openai` | Chat Completions: `https://api.openai.com/v1` |
-| `gemini` | Chat Completions: `https://generativelanguage.googleapis.com/v1beta/openai` |
-| `ollama` | Native chat: `http://localhost:11434` |
-| `openai-compatible` | Chat Completions: required custom `base_url`, including any API prefix. |
-
-Keys come from the environment variable named by `api_key_env`; a literal `api_key` field is rejected. Remote destinations require HTTPS, a key and `[privacy] remote_allowed = true`. Before the first remote request, the TUI offers `Permitir`, `Permitir incluyendo logs` and `No permitir`. Denial or `Esc` uses local rules. Consent belongs to the session and destination; changing only the model preserves it, changing endpoint or locality resets it. Loopback destinations need no consent and can receive logs. See [exact data flows](#privacy).
+Keys come from the environment variable named by `api_key_env`; a literal `api_key` field is rejected. Before the first remote request, the TUI offers `Permitir`, `Permitir incluyendo logs` and `No permitir`. Denial or `Esc` uses local rules. Consent belongs to the session and destination; changing only the model preserves it, changing endpoint or locality resets it. Loopback destinations need no consent and can receive logs. See [exact data flows](#privacy).
 
 `/model <provider> <model>` changes only the session. The configured provider retains its base URL/key-variable setting; other presets use their defaults and conventional key variables (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OLLAMA_API_KEY`). Local Ollama can work without a key. Switching to `openai-compatible` requires it to be the configured provider. Switching is available after successful model activation.
 
 `doxito doctor` independently checks the engine and model endpoint. Its unauthenticated HEAD probe establishes reachability, not valid credentials or model availability; remote probing is skipped unless remote access is enabled. `/doctor` is the engine-only chat command.
 
-### Environment
+## Environment
 
 | Variable | Effect |
 |---|---|
@@ -210,18 +241,19 @@ Connections support `unix://`, Windows `npipe://` and `tcp://` with verified TLS
 
 ## Verification status
 
-Status reviewed **2026-12-02**. Build targets and test fixtures do not establish native runtime support.
+Status reviewed **2026-12-02**; demo verification added **2026-12-03**. Build targets and test fixtures do not establish native runtime support.
 
 | Area | Evidence and limits |
 |---|---|
 | Linux amd64, Docker TUI | Live approval, run (container creation and start), stop and managed-container removal were verified with a model through an OpenAI-compatible gateway and with the Anthropic protocol through a gateway. Compose create, up and down also executed and were verified in both protocols; Compose testing recorded presentation and query failures, and the Anthropic down required an explicit retry. These results do not validate all model prose or requests. |
+| Demo mode with a model | Verified live on 2026-12-03 using the Anthropic protocol through an OpenAI-compatible gateway. Responses took 30–200 seconds because of gateway latency. |
 | Public release v0.2.0 | Installed on Linux amd64 with `install.sh` from GitHub Releases without authentication; the binary matched `checksums.txt`, and `doxito update` reported v0.2.0 as the latest stable version (2026-12-02). |
 | Linux installer and updater | Download, checksum verification, tamper rejection and executable replacement were verified against loopback mirrors. The updater mechanism used derived stable-release metadata; a real published stable release was **not verified**. |
 | Windows installer | Download, checksum verification and tamper rejection were verified in Windows PowerShell 5.1. The shipped script is UTF-8 with BOM, so accented messages are emitted correctly in the console code page. |
 | Windows runtime and TUI | **Not verified**: Smart App Control blocked the unsigned binary on the test machine before it could run. The Windows updater and Compose runtime are also **not verified**. |
 | Native macOS; Linux/Windows arm64 | Release targets exist; native runtime behavior is **not verified**. |
-| Model providers | Live Linux checks used an OpenAI-compatible gateway and the Anthropic protocol through a gateway. The direct Anthropic API, other live destinations and Podman model behavior are **not verified**. |
-| Podman | Product-name detection has mock coverage through the Docker adapter. Podman behavior is **not verified**; no dedicated adapter exists. |
+| Model providers | Live Linux checks used an OpenAI-compatible gateway and the Anthropic protocol through a gateway. The direct Anthropic API and other live destinations are **not verified**. |
+| Podman | **Not supported**. Product-name detection has mock coverage through the Docker adapter; no dedicated adapter exists. |
 
 Limitations: event monitoring requires `/reconnect` after disconnection; log truncation can hide evidence; local vocabulary/scope checks can reject unfamiliar phrasing; Unicode width can misalign the mascot (use ASCII). There is no prune, general-purpose shell/exec tool, volume-removal action or unmanaged-container removal. Typed container commands still run programs from the selected image; see [security](#privacy).
 
@@ -249,4 +281,4 @@ Report ordinary bugs through [Issues](https://github.com/alefiengo/doxito/issues
 
 Proprietary software. © 2026 José Alejandro Fiengo Vega. All rights reserved. Use is free for personal and commercial work under the [Doxito Terms of Use](TERMS.md); redistribution and modification are restricted. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
 
-Doxito is not affiliated with or endorsed by Docker or Podman; those names are used only to describe the engines it connects to.
+Doxito is not affiliated with or endorsed by Docker.
