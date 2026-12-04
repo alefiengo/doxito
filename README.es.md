@@ -75,9 +75,9 @@ Usar `/model` para ver el modelo actual o `/model <provider> <model>` para cambi
 
 Ejecutar `doxito --demo` para probar Doxito con datos de ejemplo y tu modelo configurado, si lo hay. Nunca se conecta a Docker; las acciones aprobadas solo afectan al motor de ejemplo. Los modelos remotos requieren el ajuste de privacidad habitual y el consentimiento de la sesión (`--allow-remote` en modo de impresión); compartir logs sigue siendo una decisión aparte. Sin un modelo, responden las reglas locales y la configuración permanece cerrada; `/setup` no está disponible en el modo demo.
 
-![Inventario de contenedores con un modelo configurado y datos de ejemplo](docs/screenshots/ai-inventory.png)
+![Inventario de contenedores con un modelo configurado y datos de ejemplo](docs/screenshots/es/ai-inventory.png)
 
-*Salida real del modo demo con un modelo configurado y datos de ejemplo. La captura muestra la interfaz en inglés; no hay versión en español.*
+*Salida real del modo demo con un modelo configurado y datos de ejemplo.*
 
 ![Diálogo de aprobación para reiniciar un contenedor de ejemplo](docs/screenshots/es/approval.png)
 
