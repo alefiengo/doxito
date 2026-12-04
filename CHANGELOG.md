@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1 — 2026-12-04
+
+### Fixed
+
+- Answers that name a container, image, volume or network whose name contains a word such as "stopped" or "started" (for example `api-started`, or a container named `restarted`) are no longer cut, and no longer end with a note saying that no action ran. A real report of an action result is still removed.
+- Answers that offer to check when or why a container stopped or restarted are no longer cut.
+- When a requested container or Compose project uses a bind mount that Doxito does not accept (an absolute host path such as `/etc`, or a bind without a read-only choice), or a wrong environment entry, the model now receives the reason and can explain it. The request is still refused before any confirmation dialog.
+- When the variable named in `api_key_env` is unset or empty, `doxito doctor`, the start notice and `/model` name that variable. If `api_key_env` seems to contain a key instead of a variable name, Doxito says so without showing it, also in `doxito config`; guided setup clears a pasted key before it is shown.
+
 ## 0.3.0 — 2026-12-04
 
 ### Added
