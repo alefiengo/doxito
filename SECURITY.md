@@ -8,7 +8,7 @@ in the public distribution repository. Never report vulnerabilities in public is
 
 In scope:
 
-- Approval bypass or any path to the Executor without a human keypress.
+- Approval bypass, or any way to execute a container action without the user confirming it in the approval dialog.
 - Sanitization escapes, including terminal control sequences.
 - Secret or log leakage to remote models.
 - Creation policy bypass involving binds, ports or privileged containers.

@@ -11,7 +11,11 @@
 
 - Without `[ui] language`, use English; locale variables and the Windows UI language no longer select the language.
 - `doxito update` failures name the cause: HTTP status, timeout, network, or the folder that lacks write permission.
-- `doxito <command> --help` and `-h` print the general help and exit 0.
+- `doxito <command> --help` and `-h`, including after `--demo`, `-p` and `--resume`, print the general help and exit 0.
+- After the first-start language picker, guided setup saves over the file Doxito has just written without asking to replace it or leaving a backup; a file you edited still needs `Replace` and gets a numbered backup. Written configuration files now say "written by Doxito".
+- Local rules answer a plain request about one state, such as `Which containers are stopped?` or `¿Cuáles están detenidos?`, like `/ps` with that filter. A negation, both states or any other word still shows the complete list.
+- In print and resume modes, "what can you do" and `/help` say that actions are proposed and approved only in the TUI and, without a model, which actions need one.
+- Installer downloads allow 30 seconds to connect (Windows: 60 seconds to connect and receive the response), stop when slower than 1 KiB/s (Unix) or without data (Windows) for 60 seconds and give up on a file after 15 minutes, instead of a fixed 2-minute limit. `doxito update` keeps 2 minutes for release metadata, allows 15 minutes in total and stops a binary download that receives no data for 60 seconds.
 - `doxito doctor` distinguishes a missing `api_key_env` from an empty key variable; `config init` without a resolvable path says how to fix it.
 - `doxito logs` no longer waits for the Compose availability check.
 - With a model configured, Spanish verbs such as `detenga` and `inicie` map to Compose up/down for projects.
@@ -22,13 +26,15 @@
 - Reject Compose files that use `env_file`, `extends` or `label_file`, which Compose resolves outside the reviewed configuration.
 - Reject existing named volumes with a non-local driver or driver options (such as bind-backed volumes), and Compose volume names other than `<project>_<key>`.
 - Reject binds and working directories that contain a blocked system path.
-- Limit installer download sizes (1 MiB checksums, 256 MiB binary).
+- Limit installer download sizes (1 MiB checksums, 256 MiB binary). The Unix installer enforces the limit during the transfer with curl 8.4 or later; older curl versions enforce it only when the server reports the file size.
+- Installers reject credentials or `@` before the path in `DOXITO_INSTALL_BASE_URL`. The Unix installer now accepts plain HTTP for any `127.x.y.z` address, `localhost` or `[::1]`, like the Windows installer and `doxito update`.
 
 ### Fixed
 
 - A Compose action rejected before reaching the engine is no longer reported as an unverified result.
 - `doxito update` with `DOXITO_INSTALL_BASE_URL` set to the default releases URL.
 - `/reconnect` completion is case-insensitive like other commands.
+- The example from `doxito config init` explains `timeout` without referring to a document that is not distributed.
 - README: English button names, and `--help` now lists `-a` and the `--tail` range.
 
 ## 0.2.2 — 2026-12-03

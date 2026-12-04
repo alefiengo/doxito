@@ -22,15 +22,15 @@ sh ./install.sh
 Windows PowerShell:
 
 ```powershell
-Invoke-WebRequest https://github.com/alefiengo/doxito/releases/latest/download/install.ps1 -OutFile install.ps1
+Invoke-WebRequest https://github.com/alefiengo/doxito/releases/latest/download/install.ps1 -OutFile install.ps1 -UseBasicParsing
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-Ejecutar `doxito`. Sin un modelo configurado, **Configurar modelo de IA** se abre de inmediato:
+Ejecutar `doxito`. El primer inicio interactivo pregunta el idioma de la interfaz (con inglés preseleccionado) y lo guarda en el archivo de configuración. Sin un modelo configurado, a continuación se abre **Configurar modelo de IA**:
 
 ![Configuración guiada del modelo de IA](docs/screenshots/es/setup.png)
 
-Elegir el proveedor ([captura de la selección de proveedor](docs/screenshots/es/setup-provider.png)), el modelo y el destino. Guardar la clave en una variable de entorno con el nombre que elijas; la configuración solo guarda el nombre de esa variable, nunca la clave en el archivo. Luego preguntar `¿Hay algún problema?`.
+Elegir el proveedor ([captura de la selección de proveedor](docs/screenshots/es/setup-provider.png)), el modelo y el destino. Guardar la clave en una variable de entorno con el nombre que elijas; la configuración solo guarda el nombre de esa variable, nunca la clave en el archivo. Al guardar no se pide reemplazar el archivo que Doxito acaba de escribir. Luego preguntar `¿Hay algún problema?`.
 
 ## Conectar un modelo
 
@@ -42,7 +42,7 @@ Elegir un proveedor en la configuración guiada o configurar uno de estos ajuste
 | `openai` | Chat Completions: `https://api.openai.com/v1` |
 | `gemini` | Chat Completions: `https://generativelanguage.googleapis.com/v1beta/openai` |
 | `ollama` | Chat nativo: `http://localhost:11434` |
-| `openai-compatible` | Chat Completions: se requiere una `base_url` personalizada, incluido cualquier prefix de la API. |
+| `openai-compatible` | Chat Completions: se requiere una `base_url` personalizada, incluido cualquier prefijo de la API. |
 
 Estos ejemplos mínimos usan las mismas claves y nombres ilustrativos de modelos que el ejemplo de configuración; no se ha verificado la disponibilidad actual de los modelos. Usar un solo bloque `[llm]`.
 
@@ -77,7 +77,7 @@ Ejecutar `doxito --demo` para probar Doxito con datos de ejemplo y tu modelo con
 
 ![Inventario de contenedores con un modelo configurado y datos de ejemplo](docs/screenshots/ai-inventory.png)
 
-*Salida real del modo demo con un modelo configurado y datos de ejemplo.*
+*Salida real del modo demo con un modelo configurado y datos de ejemplo. La captura muestra la interfaz en inglés; no hay versión en español.*
 
 ![Diálogo de aprobación para reiniciar un contenedor de ejemplo](docs/screenshots/es/approval.png)
 
@@ -95,11 +95,24 @@ Los binarios de Windows no están firmados. Smart App Control los bloquea cuando
 
 | Ajuste | Efecto |
 |---|---|
-| `DOXITO_VERSION` | Etiqueta de la versión del instalador; por defecto, `latest`. No fija la versión de `doxito update`. |
-| `DOXITO_INSTALL_BASE_URL` | Espejo de versiones; por defecto, `https://github.com/alefiengo/doxito/releases`. Los archivos usan `latest/download/<asset>` o `download/<tag>/<asset>`. Un espejo propio también debe servir JSON en `<base>/latest` con un `tag_name` estable para `doxito update`; el valor por defecto usa la API de versiones de GitHub. |
+| `DOXITO_VERSION` | Etiqueta de la versión del instalador, con el prefijo `v` (por ejemplo, `v0.3.0`); por defecto, `latest`. No fija la versión de `doxito update`. |
+| `DOXITO_INSTALL_BASE_URL` | Espejo de versiones; por defecto, `https://github.com/alefiengo/doxito/releases`. Los archivos usan `latest/download/<asset>` o `download/<tag>/<asset>`. Un espejo propio también debe servir JSON en `<base>/latest` con un `tag_name` estable para `doxito update`; el valor por defecto usa la API de versiones de GitHub. La URL debe usar HTTPS, o HTTP sin cifrar solo para `localhost`, `[::1]` o una dirección `127.x.y.z`, y no debe contener credenciales ni `@` antes de la ruta. |
 | `DOXITO_ALLOW_ROOT=1` | Permite ejecutar como root solo el instalador de Unix. |
 
 Los archivos se llaman `doxito-<os>-<arch>`, con `.exe` en Windows.
+
+Para instalar una versión concreta:
+
+```sh
+DOXITO_VERSION=v0.3.0 sh ./install.sh
+```
+
+```powershell
+$env:DOXITO_VERSION = 'v0.3.0'
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+Los instaladores descargan como máximo 1 MiB para `checksums.txt` y 256 MiB para el binario (el instalador de Unix aplica este límite durante la transferencia con curl 8.4 o posterior). El instalador de Unix da 30 segundos para conectar y detiene una descarga que se mantiene por debajo de 1 KiB/s durante 60 segundos; el instalador de Windows da 60 segundos para conectar y recibir la respuesta, y 60 segundos sin datos. Ambos abandonan un archivo a los 15 minutos. `doxito update` da 2 minutos para los metadatos de la versión y 15 minutos en total, y detiene la descarga del binario si no recibe datos durante 60 segundos.
 
 Ejecutar `doxito update` con el usuario propietario del ejecutable para instalar una versión estable más reciente. El actualizador rechaza la ejecución como root y requiere acceso de escritura al directorio del ejecutable. Las sumas de verificación proporcionan integridad, pero no autentican al publicador; consultar [integridad de las versiones](#privacidad) para conocer el comportamiento del reemplazo y los límites de verificación por plataforma.
 
@@ -115,34 +128,44 @@ Cerrar Doxito y luego eliminar su ejecutable:
 rm -- "$HOME/.local/bin/doxito"
 ```
 
-Windows PowerShell:
+En Windows, eliminar la carpeta de instalación completa; después de una actualización también puede contener `doxito.exe.old`:
 
 ```powershell
-Remove-Item -LiteralPath "$env:LOCALAPPDATA\Programs\doxito\doxito.exe"
+Remove-Item -LiteralPath "$env:LOCALAPPDATA\Programs\doxito" -Recurse
 ```
 
-Estas son las ubicaciones predeterminadas del instalador; si moviste el ejecutable, eliminar esa copia. La configuración y las sesiones guardadas permanecen en las ubicaciones descritas más adelante. Eliminar esos archivos por separado si también quieres descartar tus ajustes y conversaciones guardadas.
+Estas son las ubicaciones predeterminadas del instalador; si moviste el ejecutable, eliminar esa copia. La configuración (con las copias de seguridad numeradas `config.toml.bak`, si las hay) y las sesiones guardadas permanecen. Por defecto están en `~/.config/doxito` y `~/.local/state/doxito` en Unix, y en `%USERPROFILE%\.config\doxito` y `%USERPROFILE%\.local\state\doxito` en Windows; `DOXITO_CONFIG`, `XDG_CONFIG_HOME`, `XDG_STATE_HOME` o `HOME` las cambian (consultar [Configuración](#configuración) y [sesiones guardadas](#modo-de-impresión-y-sesiones-guardadas)). Para descartar también tus ajustes y conversaciones guardadas de las ubicaciones predeterminadas:
+
+```sh
+rm -r -- "$HOME/.config/doxito" "$HOME/.local/state/doxito"
+```
+
+```powershell
+Remove-Item -LiteralPath "$env:USERPROFILE\.config\doxito", "$env:USERPROFILE\.local\state\doxito" -Recurse
+```
 
 ## Línea de comandos
 
 ```text
-doxito                                Open the TUI
-doxito --demo                         Open the sample-data TUI; use your configured model if any
-doxito ps [-a|--all] [--json]          List containers
-doxito logs <container> [--tail N]     Show recent logs (default 100, range 1–5000)
-doxito inspect <container> [--json]    Show container details
-doxito -p [question]                  Answer once; omitted question comes from stdin
-doxito --resume [id]                  Select or continue a saved conversation
-doxito doctor                        Check Docker, Compose availability and the model endpoint
-doxito config                        Show configuration status
-doxito config init [path]             Create the commented example without overwriting
-doxito update                        Check for a newer stable release and install it
-doxito version                       Show build version, commit, Go version and platform
-doxito licenses                      Show the license and third-party notices
-doxito --help                        Show help
+doxito                               Abre la TUI conectada a Docker
+doxito --demo                        Abre la TUI con datos ficticios; usa tu modelo configurado si hay uno
+doxito -p [pregunta]                 Responde una vez; lee de la entrada estándar si se omite la pregunta
+  --allow-remote                     Permite usar el modelo remoto configurado
+  --share-logs                       Permite también compartir logs con el modelo remoto
+doxito --resume [id]                 Selecciona o continúa una conversación guardada
+doxito update                        Verifica e instala la última versión estable
+doxito ps [-a|--all] [--json]        Lista contenedores
+doxito logs <contenedor> [--tail N]  Muestra los últimos logs (por defecto 100, 1–5000)
+doxito inspect <contenedor> [--json] Muestra el detalle de un contenedor
+doxito doctor                        Comprueba el motor y el proveedor de IA
+doxito config                        Muestra la configuración actual
+doxito config init [ruta]            Crea un archivo de configuración de ejemplo
+doxito version                       Muestra la versión
+doxito licenses                      Muestra la licencia y los avisos de terceros
+doxito --help                        Muestra esta ayuda
 ```
 
-Una referencia de contenedor es un nombre exacto que distingue mayúsculas y minúsculas, un ID completo o un prefix de ID de al menos cuatro caracteres. Las coincidencias ambiguas se rechazan y se muestran los candidatos. Para `logs` e `inspect`, la referencia puede ir antes o después de las opciones. `--json` emite JSON saneado sin color ni adornos. Los comandos de la CLI no tienen mascota.
+Una referencia de contenedor es un nombre exacto que distingue mayúsculas y minúsculas, un ID completo o un prefijo de ID de al menos cuatro caracteres. Las coincidencias ambiguas se rechazan y se muestran los candidatos. Para `logs` e `inspect`, la referencia puede ir antes o después de las opciones. `--json` emite JSON saneado sin color ni adornos. `-h` o `--help` después de cualquier comando, incluidos `--demo`, `-p` y `--resume`, muestra esta ayuda. Los comandos de la CLI no tienen mascota.
 
 | Código de salida | Significado |
 |---|---|
@@ -152,7 +175,7 @@ Una referencia de contenedor es un nombre exacto que distingue mayúsculas y min
 | 3 | Motor no disponible o permiso denegado |
 | 4 | Contenedor no encontrado o referencia ambigua |
 
-Los errores usan stderr con el prefix `doxito:`.
+Los errores usan stderr con el prefijo `doxito:`.
 
 ### Modo de impresión y sesiones guardadas
 
@@ -176,7 +199,7 @@ Las sesiones son archivos JSON en `$XDG_STATE_HOME/doxito/sessions`, cuya ubicac
 
 ## Chat
 
-Probar `Muéstrame los contenedores`, `¿Cuáles están detenidos?`, `¿Por qué se cayó api-server?` o `Reinicia api-server` (o sus equivalentes en inglés). Las reglas locales usan un vocabulario fijo. Los comandos con barra siguen siendo locales cuando hay un modelo activo.
+Probar `Muéstrame los contenedores`, `¿Cuáles están detenidos?`, `¿Por qué se cayó api-server?` o `Reinicia api-server` (o sus equivalentes en inglés). Las reglas locales usan un vocabulario fijo. Solo filtran por estado cuando la petición nombra un único estado y las demás palabras son relleno simple (palabras de pregunta, mostrar/listar, artículos, `mis`, `contenedores`, `solo`, `ahora`, `por favor`), como `¿Cuáles están detenidos?` o `Muestra solo los contenedores detenidos`; una negación, ambos estados o cualquier otra palabra muestran la lista completa con su columna de estado. Los comandos con barra siguen siendo locales cuando hay un modelo activo.
 
 | Comando | Efecto |
 |---|---|
@@ -204,7 +227,7 @@ Los nombres de comandos en inglés funcionan en ambos idiomas de la interfaz. Lo
 
 Cada acción propuesta tiene su propio diálogo «Confirmar acción» («Confirm action» en inglés), con el foco inicial en «Cancelar». Muestra el destino, el motor, el endpoint, el efecto esperado, la caducidad y, para las solicitudes del modelo, el motivo. Las propuestas son de un solo uso y caducan después de dos minutos. Desplazar las revisiones largas con las flechas o PgUp/PgDn: «Confirmar» solo se habilita después de que se hayan mostrado todas las líneas del cuerpo. Cambiar el tamaño de la terminal conserva la cobertura de las líneas lógicas ya vistas; End, pegar texto y las teclas de decisión mantenidas o pulsadas rápidamente no permiten omitir la revisión.
 
-Las reglas locales proponen iniciar, detener o reiniciar. Con un modelo configurado, las acciones adicionales son descargar imágenes, ejecutar contenedores, crear, levantar o bajar proyectos de Compose y eliminar un contenedor administrado detenido que esté fuera de Compose. La creación usa especificaciones tipadas; los archivos de Compose se generan en una nueva subcarpeta del directorio de trabajo y crear los archivos por sí solo no inicia servicios. La eliminación se limita a contenedores administrados detenidos fuera de Compose; bajar un proyecto de Compose conserva los volúmenes. La creación usa especificaciones tipadas restringidas con puertos en loopback por defecto y controles sobre los montajes bind y los privilegios; estos controles no aíslan una imagen que no sea de confianza. Se rechazan los archivos de Compose que usan `env_file`, `extends` o `label_file`, los volúmenes con nombre existentes con un driver distinto de `local` o con opciones de driver (como los respaldados por bind), y los montajes bind o directorios de trabajo que contienen una ruta bloqueada del sistema.
+Las reglas locales proponen iniciar, detener o reiniciar. Con un modelo configurado, las acciones adicionales son descargar imágenes, ejecutar contenedores, crear, levantar o bajar proyectos de Compose y eliminar un contenedor administrado detenido que esté fuera de Compose. La creación usa especificaciones tipadas; los archivos de Compose se generan en una nueva subcarpeta del directorio de trabajo y crear los archivos por sí solo no inicia servicios. La eliminación se limita a contenedores administrados detenidos fuera de Compose; bajar un proyecto de Compose conserva los volúmenes. La creación usa especificaciones tipadas restringidas con puertos en loopback por defecto y controles sobre los montajes bind y los privilegios; estos controles no aíslan una imagen que no sea de confianza. Se rechazan los archivos de Compose que usan `include` en el nivel superior, `env_file`, `extends` o `label_file`, los volúmenes con nombre existentes con un driver distinto de `local` o con opciones de driver (como los respaldados por bind), y los montajes bind o directorios de trabajo que contienen una ruta bloqueada del sistema.
 
 Solo la TUI ejecuta después de la aprobación y luego informa la verificación observada o el fallo. Un turno del modelo suspendido continúa con ese resultado, la denegación o la caducidad. Durante una ejecución aprobada, `Esc` deja de esperar mientras la acción continúa dentro de su plazo de ejecución; el resultado tardío se muestra sin otra solicitud al modelo.
 
@@ -212,7 +235,7 @@ Preguntar `¿Qué hiciste?` (`What did you do?` en inglés) para ver el resumen 
 
 ## Configuración
 
-El asistente comprueba la conectividad sin clave ni pregunta, revisa la configuración y activa un modelo utilizable sin reiniciar. «Ahora no» o `Esc` conserva las reglas locales. Volver a abrirlo con `/setup`; reemplazar un archivo existente requiere «Reemplazar» y primero crea un respaldo numerado.
+El asistente comprueba la conectividad sin clave ni pregunta, revisa la configuración y activa un modelo utilizable sin reiniciar. «Ahora no» o `Esc` conserva las reglas locales. Volver a abrirlo con `/setup`; reemplazar un archivo existente requiere «Reemplazar» y primero crea un respaldo numerado. La excepción es un archivo que guardó el selector de idioma y que no se ha editado desde entonces: la configuración guiada lo sobrescribe sin «Reemplazar» ni respaldo.
 
 Usar `/setup` o `doxito config init [path]` y editar el ejemplo resultante. La búsqueda de configuración elige `$DOXITO_CONFIG`; en su defecto, una ruta absoluta `$XDG_CONFIG_HOME/doxito/config.toml`; en su defecto, `~/.config/doxito/config.toml`. Una ruta explícita de `config init` tiene prioridad sobre esa búsqueda; las rutas explícitas y `DOXITO_CONFIG` pueden ser relativas. Definir `[ui] language = "en"` o `"es"` para elegir inglés o español, incluidas las respuestas del modelo. Si no se define, el primer inicio interactivo pregunta el idioma (con inglés preseleccionado) y guarda la elección en ese archivo; si el archivo ya existía, antes crea una copia de seguridad numerada, y un archivo no válido nunca se reescribe. Los comandos no interactivos sin `[ui] language` usan inglés; las variables de locale no eligen el idioma. `/config` y `doxito config` muestran el idioma activo y su origen. La configuración guiada conserva el idioma.
 
@@ -245,15 +268,15 @@ Las conexiones admiten `unix://`, `npipe://` de Windows y `tcp://` con TLS verif
 
 ## Estado de verificación
 
-Estado revisado el **2026-12-02**; verificación del modo demo agregada el **2026-12-03**. Los destinos de compilación y los datos de prueba no establecen compatibilidad de ejecución nativa.
+Estado revisado el **2026-12-04**; verificación del modo demo agregada el **2026-12-03**. Los destinos de compilación y los datos de prueba no establecen compatibilidad de ejecución nativa.
 
 | Área | Evidencia y límites |
 |---|---|
 | Linux amd64, TUI de Docker | Se verificaron en ejecuciones reales la aprobación, la ejecución (creación e inicio de contenedores), la detención y la eliminación de contenedores administrados con un modelo a través de una pasarela compatible con OpenAI y con el protocolo de Anthropic a través de una pasarela. También se ejecutaron y verificaron la creación, el levantamiento y la bajada de proyectos de Compose en ambos protocolos; las pruebas de Compose registraron fallos de presentación y de consulta, y la bajada con Anthropic requirió un reintento explícito. Estos resultados no validan todos los textos ni las solicitudes del modelo. |
 | Modo demo con un modelo | Verificado en una ejecución real el 2026-12-03 usando el protocolo de Anthropic a través de una pasarela compatible con OpenAI. Las respuestas tardaron entre 30 y 200 segundos por la latencia de la pasarela. |
 | Versión pública v0.2.0 | Se instaló en Linux amd64 con `install.sh` desde GitHub Releases sin autenticación; el binario coincidió con `checksums.txt` y `doxito update` informó que v0.2.0 era la última versión estable (2026-12-02). |
-| Instalador y actualizador de Linux | Se verificaron la descarga, la comprobación de sumas de verificación, el rechazo de archivos alterados y el reemplazo del ejecutable con espejos loopback. El mecanismo del actualizador usó metadatos derivados de versiones estables; **no se verificó** una versión estable publicada real. |
-| Instalador de Windows | Se verificaron la descarga, la comprobación de sumas de verificación y el rechazo de archivos alterados en Windows PowerShell 5.1. El script distribuido usa UTF-8 con BOM, por lo que los mensajes con tildes se emiten correctamente en la página de códigos de la consola. |
+| Instalador y actualizador de Linux | Se verificaron la descarga, la comprobación de sumas de verificación, el rechazo de archivos alterados y el reemplazo del ejecutable con espejos loopback. `doxito update` se verificó en Linux amd64 contra versiones reales de GitHub Releases, desde v0.2.0, v0.2.1 y una compilación v0.2.1 hasta v0.2.2 (2026-12-03). El actualizador en Windows y macOS está **sin verificar**. |
+| Instalador de Windows | El 2026-12-02 se verificaron la descarga, la comprobación de sumas de verificación y el rechazo de archivos alterados en Windows PowerShell 5.1 con el script anterior y un espejo loopback. El bucle de descarga de 0.3.0, su plazo total y la cadena de redirecciones HTTPS de GitHub están **sin verificar**. El script distribuido usa UTF-8 con BOM, por lo que los mensajes con tildes se emiten correctamente en la página de códigos de la consola. |
 | Ejecución y TUI de Windows | **Sin verificar**: Smart App Control bloqueó el binario sin firma en el equipo de prueba antes de que pudiera ejecutarse. El actualizador de Windows y la ejecución de Compose también están **sin verificar**. |
 | macOS nativo; Linux/Windows arm64 | Existen destinos de compilación para las versiones; el comportamiento de la ejecución nativa está **sin verificar**. |
 | Proveedores de modelos | Las comprobaciones reales en Linux usaron una pasarela compatible con OpenAI y el protocolo de Anthropic a través de una pasarela. La API directa de Anthropic y los demás destinos reales están **sin verificar**. |

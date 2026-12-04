@@ -22,15 +22,15 @@ sh ./install.sh
 Windows PowerShell:
 
 ```powershell
-Invoke-WebRequest https://github.com/alefiengo/doxito/releases/latest/download/install.ps1 -OutFile install.ps1
+Invoke-WebRequest https://github.com/alefiengo/doxito/releases/latest/download/install.ps1 -OutFile install.ps1 -UseBasicParsing
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-Run `doxito`. Without a configured model, **Set up an AI model** opens right away:
+Run `doxito`. The first interactive start asks for the interface language (English preselected) and saves it in the configuration file. Without a configured model, **Set up an AI model** opens next:
 
 ![Guided AI model setup](docs/screenshots/setup.png)
 
-Choose your provider ([provider selection screenshot](docs/screenshots/setup-provider.png)), model and destination. Put the key in an environment variable you name; setup stores only that variable's name, never the key in the file. Then ask `Are there any problems?`.
+Choose your provider ([provider selection screenshot](docs/screenshots/setup-provider.png)), model and destination. Put the key in an environment variable you name; setup stores only that variable's name, never the key in the file. Saving does not ask to replace the file Doxito has just written. Then ask `Are there any problems?`.
 
 ## Connect a model
 
@@ -95,11 +95,24 @@ Windows binaries are unsigned. Smart App Control blocks them when it is on, incl
 
 | Setting | Effect |
 |---|---|
-| `DOXITO_VERSION` | Installer release tag; default `latest`. Does not pin `doxito update`. |
-| `DOXITO_INSTALL_BASE_URL` | Release mirror; default `https://github.com/alefiengo/doxito/releases`. Assets use `latest/download/<asset>` or `download/<tag>/<asset>`. A custom mirror must also serve `<base>/latest` as JSON with a stable `tag_name` for `doxito update`; the default uses the GitHub releases API. |
+| `DOXITO_VERSION` | Installer release tag, with the `v` prefix (for example `v0.3.0`); default `latest`. Does not pin `doxito update`. |
+| `DOXITO_INSTALL_BASE_URL` | Release mirror; default `https://github.com/alefiengo/doxito/releases`. Assets use `latest/download/<asset>` or `download/<tag>/<asset>`. A custom mirror must also serve `<base>/latest` as JSON with a stable `tag_name` for `doxito update`; the default uses the GitHub releases API. The URL must use HTTPS, or plain HTTP only for `localhost`, `[::1]` or a `127.x.y.z` address, and must not contain credentials or `@` before the path. |
 | `DOXITO_ALLOW_ROOT=1` | Unix installer-only root override. |
 
 Assets are `doxito-<os>-<arch>`, with `.exe` on Windows.
+
+To install a specific release:
+
+```sh
+DOXITO_VERSION=v0.3.0 sh ./install.sh
+```
+
+```powershell
+$env:DOXITO_VERSION = 'v0.3.0'
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+Installers download at most 1 MiB for `checksums.txt` and 256 MiB for the binary (the Unix installer enforces this during the transfer with curl 8.4 or later). The Unix installer allows 30 seconds to connect and stops a download that stays below 1 KiB/s for 60 seconds; the Windows installer allows 60 seconds to connect and receive the response, and 60 seconds without data. Both give up on a file after 15 minutes. `doxito update` allows 2 minutes for release metadata and 15 minutes in total, and stops a binary download that receives no data for 60 seconds.
 
 Run `doxito update` as the user owning the executable to install a newer stable version. The updater refuses root and requires write access to the executable's directory. Checksums provide integrity, not publisher authentication; see [release integrity](#privacy) for replacement behavior and platform verification limits.
 
@@ -115,34 +128,44 @@ Close Doxito, then remove its executable:
 rm -- "$HOME/.local/bin/doxito"
 ```
 
-Windows PowerShell:
+On Windows, remove the whole installation folder; after an update it can also contain `doxito.exe.old`:
 
 ```powershell
-Remove-Item -LiteralPath "$env:LOCALAPPDATA\Programs\doxito\doxito.exe"
+Remove-Item -LiteralPath "$env:LOCALAPPDATA\Programs\doxito" -Recurse
 ```
 
-These are the default installer locations; if you moved the executable, remove that copy. Configuration and saved sessions remain in the locations described below. Remove those files separately if you also want to discard your settings and saved conversations.
+These are the default installer locations; if you moved the executable, remove that copy. Configuration (with any numbered `config.toml.bak` backups) and saved sessions remain. By default they are in `~/.config/doxito` and `~/.local/state/doxito` on Unix, and in `%USERPROFILE%\.config\doxito` and `%USERPROFILE%\.local\state\doxito` on Windows; `DOXITO_CONFIG`, `XDG_CONFIG_HOME`, `XDG_STATE_HOME` or `HOME` change them (see [Configuration](#configuration) and [saved sessions](#print-mode-and-saved-sessions)). To also discard your settings and saved conversations from the default locations:
+
+```sh
+rm -r -- "$HOME/.config/doxito" "$HOME/.local/state/doxito"
+```
+
+```powershell
+Remove-Item -LiteralPath "$env:USERPROFILE\.config\doxito", "$env:USERPROFILE\.local\state\doxito" -Recurse
+```
 
 ## Command line
 
 ```text
-doxito                                Open the TUI
-doxito --demo                         Open the sample-data TUI; use your configured model if any
-doxito ps [-a|--all] [--json]          List containers
-doxito logs <container> [--tail N]     Show recent logs (default 100, range 1–5000)
-doxito inspect <container> [--json]    Show container details
-doxito -p [question]                  Answer once; omitted question comes from stdin
-doxito --resume [id]                  Select or continue a saved conversation
-doxito doctor                        Check Docker, Compose availability and the model endpoint
-doxito config                        Show configuration status
-doxito config init [path]             Create the commented example without overwriting
-doxito update                        Check for a newer stable release and install it
-doxito version                       Show build version, commit, Go version and platform
+doxito                               Open the TUI connected to Docker
+doxito --demo                        Open the TUI with sample data; uses your configured model if there is one
+doxito -p [question]                 Answer once; read standard input if the question is omitted
+  --allow-remote                     Allow the configured remote model
+  --share-logs                       Also allow sharing logs with the remote model
+doxito --resume [id]                 Select or resume a saved conversation
+doxito update                        Check for and install the latest stable release
+doxito ps [-a|--all] [--json]        List containers
+doxito logs <container> [--tail N]   Show recent logs (default 100, 1–5000)
+doxito inspect <container> [--json]  Show container details
+doxito doctor                        Check the engine and AI provider
+doxito config                        Show the current configuration
+doxito config init [path]            Create an example configuration file
+doxito version                       Show the version
 doxito licenses                      Show the license and third-party notices
-doxito --help                        Show help
+doxito --help                        Show this help
 ```
 
-A container reference is an exact case-sensitive name, full ID or ID prefix of at least four characters. Ambiguous matches are rejected with candidates. For `logs` and `inspect`, the reference may precede or follow flags. `--json` emits sanitized JSON without color or decoration. CLI commands have no mascot.
+A container reference is an exact case-sensitive name, full ID or ID prefix of at least four characters. Ambiguous matches are rejected with candidates. For `logs` and `inspect`, the reference may precede or follow flags. `--json` emits sanitized JSON without color or decoration. `-h` or `--help` after any command, including `--demo`, `-p` and `--resume`, prints this help. CLI commands have no mascot.
 
 | Exit code | Meaning |
 |---|---|
@@ -176,7 +199,7 @@ Sessions are JSON under `$XDG_STATE_HOME/doxito/sessions`, defaulting to `~/.loc
 
 ## Chat
 
-Try `Show my containers`, `Which containers are stopped?`, `Why did api-server crash?`, or `Restart api-server` (or the Spanish equivalents, such as `¿Por qué se cayó api-server?`). Local rules use a fixed vocabulary. Slash commands stay local when a model is active.
+Try `Show my containers`, `Which containers are stopped?`, `Why did api-server crash?`, or `Restart api-server` (or the Spanish equivalents, such as `¿Por qué se cayó api-server?`). Local rules use a fixed vocabulary. They filter by state only when a request names one state and every other word is simple filler (question words, show/list, articles, `my`, `containers`, `only`, `now`, `please`), such as `Which containers are stopped?` or `Show only the running containers`; a negation, both states or any other word shows the complete list with its state column. Slash commands stay local when a model is active.
 
 | Command | Effect |
 |---|---|
@@ -204,7 +227,7 @@ English command names work in both UI languages. Spanish aliases `/motor`, `/ayu
 
 Every proposed action has its own `Confirm action` dialog (`Confirmar acción` in Spanish), initially focused on `Cancel`. It shows the target, engine, endpoint, expected effect, expiry and, for model requests, the reason. Proposals are single use and expire after two minutes. Scroll long reviews with arrows or PgUp/PgDn: `Confirm` (`Confirmar`) is enabled only after every body line has been displayed. Resizing preserves completed logical-line coverage; End, paste and held/rapid decision keys cannot bypass review.
 
-Local rules propose start/stop/restart. With a model configured, the additional actions are image pull, container run, Compose project create/up/down and removal of a stopped managed container outside Compose. Creation uses typed specifications; Compose files are rendered in a new working-directory subfolder, and file creation alone starts no services. Removal is limited to stopped managed containers outside Compose; Compose down preserves volumes. Creation uses restricted typed specifications with loopback port defaults and checks on binds and privileges; these checks do not sandbox an untrusted image. Compose files that use `env_file`, `extends` or `label_file`, existing named volumes with a non-local driver or driver options (such as bind-backed volumes), and binds or working directories that contain a blocked system path are rejected.
+Local rules propose start/stop/restart. With a model configured, the additional actions are image pull, container run, Compose project create/up/down and removal of a stopped managed container outside Compose. Creation uses typed specifications; Compose files are rendered in a new working-directory subfolder, and file creation alone starts no services. Removal is limited to stopped managed containers outside Compose; Compose down preserves volumes. Creation uses restricted typed specifications with loopback port defaults and checks on binds and privileges; these checks do not sandbox an untrusted image. Compose files that use `include` at the top level, `env_file`, `extends` or `label_file`, existing named volumes with a non-local driver or driver options (such as bind-backed volumes), and binds or working directories that contain a blocked system path are rejected.
 
 Only the TUI executes after approval, then reports observed verification or failure. A suspended model turn continues with that result, denial or expiry. During approved execution, `Esc` stops waiting while the action continues within its execution deadline; its late result is displayed without another model request.
 
@@ -212,7 +235,7 @@ Ask `What did you do?` (`¿Qué hiciste?`) for the code-rendered `Actions in thi
 
 ## Configuration
 
-The wizard probes reachability without a key or prompt, reviews the configuration, and activates a usable model without restarting. `Not now` (`Ahora no`) or `Esc` keeps local rules. Reopen with `/setup`; replacing an existing file requires `Replace` (`Reemplazar`) and first creates a numbered backup.
+The wizard probes reachability without a key or prompt, reviews the configuration, and activates a usable model without restarting. `Not now` (`Ahora no`) or `Esc` keeps local rules. Reopen with `/setup`; replacing an existing file requires `Replace` (`Reemplazar`) and first creates a numbered backup. The exception is a file saved by the language picker and not edited since: setup saves over it without `Replace` or a backup.
 
 Use `/setup`, or `doxito config init [path]` and edit the resulting example. Discovery selects `$DOXITO_CONFIG`, otherwise an absolute `$XDG_CONFIG_HOME/doxito/config.toml`, otherwise `~/.config/doxito/config.toml`. An explicit `config init` path overrides discovery; explicit paths and `DOXITO_CONFIG` may be relative. Set `[ui] language = "en"` or `"es"` to choose English or Spanish, including model replies. When unset, the first interactive start asks for the language (English preselected) and saves the choice there, keeping a numbered backup of an existing file; an invalid file is never rewritten. Non-interactive commands without `[ui] language` use English; locale variables do not select the language. `/config` and `doxito config` show the active language and its source. Guided setup preserves the language.
 
@@ -245,15 +268,15 @@ Connections support `unix://`, Windows `npipe://` and `tcp://` with verified TLS
 
 ## Verification status
 
-Status reviewed **2026-12-02**; demo verification added **2026-12-03**. Build targets and test fixtures do not establish native runtime support.
+Status reviewed **2026-12-04**; demo verification added **2026-12-03**. Build targets and test fixtures do not establish native runtime support.
 
 | Area | Evidence and limits |
 |---|---|
 | Linux amd64, Docker TUI | Live approval, run (container creation and start), stop and managed-container removal were verified with a model through an OpenAI-compatible gateway and with the Anthropic protocol through a gateway. Compose create, up and down also executed and were verified in both protocols; Compose testing recorded presentation and query failures, and the Anthropic down required an explicit retry. These results do not validate all model prose or requests. |
 | Demo mode with a model | Verified live on 2026-12-03 using the Anthropic protocol through an OpenAI-compatible gateway. Responses took 30–200 seconds because of gateway latency. |
 | Public release v0.2.0 | Installed on Linux amd64 with `install.sh` from GitHub Releases without authentication; the binary matched `checksums.txt`, and `doxito update` reported v0.2.0 as the latest stable version (2026-12-02). |
-| Linux installer and updater | Download, checksum verification, tamper rejection and executable replacement were verified against loopback mirrors. The updater mechanism used derived stable-release metadata; a real published stable release was **not verified**. |
-| Windows installer | Download, checksum verification and tamper rejection were verified in Windows PowerShell 5.1. The shipped script is UTF-8 with BOM, so accented messages are emitted correctly in the console code page. |
+| Linux installer and updater | Download, checksum verification, tamper rejection and executable replacement were verified against loopback mirrors. `doxito update` was verified on Linux amd64 against real GitHub Releases from v0.2.0, v0.2.1 and a v0.2.1 build to v0.2.2 (2026-12-03). The updater on Windows and macOS is **not verified**. |
+| Windows installer | On 2026-12-02, download, checksum verification and tamper rejection were verified in Windows PowerShell 5.1 with the previous script against a loopback mirror. The 0.3.0 download loop, its total deadline and GitHub's HTTPS redirect chain are **not verified**. The shipped script is UTF-8 with BOM, so accented messages are emitted correctly in the console code page. |
 | Windows runtime and TUI | **Not verified**: Smart App Control blocked the unsigned binary on the test machine before it could run. The Windows updater and Compose runtime are also **not verified**. |
 | Native macOS; Linux/Windows arm64 | Release targets exist; native runtime behavior is **not verified**. |
 | Model providers | Live Linux checks used an OpenAI-compatible gateway and the Anthropic protocol through a gateway. The direct Anthropic API and other live destinations are **not verified**. |

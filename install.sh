@@ -31,20 +31,44 @@ case $version in
   *[!A-Za-z0-9._+-]*|.|..) fail "$(message 'Versión no válida.' 'Invalid version.')" ;;
   *) url=${base%/}/download/$version ;;
 esac
+# Same rules as install.ps1 and doxito update: no credentials in the URL, and
+# plain HTTP only for localhost, [::1] or a 127.x.y.z address.
+is_loopback() {
+  case $1 in localhost|'[::1]') return 0 ;; 127.*) ;; *) return 1 ;; esac
+  case $1 in *[!0-9.]*|*.|*..*) return 1 ;; esac
+  saved_ifs=$IFS
+  IFS=.
+  set -- $1
+  IFS=$saved_ifs
+  [ $# -eq 4 ] || return 1
+  for octet do
+    case $octet in ''|0?*|????*) return 1 ;; esac
+    [ "$octet" -le 255 ] || return 1
+  done
+}
+case $base in
+  https://*|http://*) authority=${base#*://}; authority=${authority%%/*} ;;
+  *) fail "$(message 'La descarga requiere HTTPS o un servidor local.' 'Downloads require HTTPS or a local server.')" ;;
+esac
+case $authority in
+  *@*) fail "$(message 'La URL de descarga no debe incluir credenciales ni el carácter @.' 'The download URL must not include credentials or the @ character.')" ;;
+esac
 case $base in
   https://*) protocols='=https' ;;
-  http://*)
-    authority=${base#http://}
-    authority=${authority%%/*}
+  *)
+    host=$authority
     case $authority in
-      localhost|127.0.0.1|'[::1]') ;;
-      localhost:*|127.0.0.1:*|'[::1]':*)
-        case ${authority##*:} in ''|*[!0-9]*) fail "$(message 'Puerto local no válido.' 'Invalid local port.')" ;; esac
-        case ${authority%:*} in localhost|127.0.0.1|'[::1]') ;; *) fail "$(message 'Servidor local no válido.' 'Invalid local host.')" ;; esac ;;
+      '[::1]'*) host='[::1]' ;;
+      *:*) host=${authority%%:*} ;;
+    esac
+    port=${authority#"$host"}
+    case $port in
+      ''|:*) ;;
       *) fail "$(message 'La descarga requiere HTTPS o un servidor local.' 'Downloads require HTTPS or a local server.')" ;;
     esac
+    is_loopback "$host" || fail "$(message 'La descarga requiere HTTPS o un servidor local.' 'Downloads require HTTPS or a local server.')"
+    case $port in :|:*[!0-9]*) fail "$(message 'Puerto local no válido.' 'Invalid local port.')" ;; esac
     protocols='=http,https' ;;
-  *) fail "$(message 'La descarga requiere HTTPS o un servidor local.' 'Downloads require HTTPS or a local server.')" ;;
 esac
 
 dir=$HOME/.local/bin
@@ -53,7 +77,7 @@ tmp=$(mktemp -d "$dir/.doxito-install.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 trap 'exit 1' HUP INT TERM
 download() {
-  curl --fail --silent --show-error --location --proto "$protocols" --proto-redir '=https' --max-time 120 --max-filesize "$2" --output "$tmp/$1" "$url/$1"
+  curl --fail --silent --show-error --location --proto "$protocols" --proto-redir '=https' --connect-timeout 30 --speed-limit 1024 --speed-time 60 --max-time 900 --max-filesize "$2" --output "$tmp/$1" "$url/$1"
 }
 download checksums.txt 1048576
 download "$asset" 268435456

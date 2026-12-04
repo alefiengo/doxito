@@ -4,7 +4,7 @@ about: Report a Doxito problem
 labels: bug
 ---
 
-Do not paste API keys, tokens, passwords, private logs or other sensitive data. Redact sensitive names and endpoints. Report security vulnerabilities privately using SECURITY.md, not this form.
+Do not paste API keys, tokens, passwords, private logs or other sensitive data. Redact sensitive names and endpoints. Report security vulnerabilities privately through [Report a vulnerability](https://github.com/alefiengo/doxito/security/advisories/new) (see the [security policy](https://github.com/alefiengo/doxito/security/policy)), not this form.
 
 **Doxito version** (`doxito version`):
 

@@ -14,6 +14,11 @@ function Get-InstallMessage([string]$Spanish, [string]$English) {
 $base = $env:DOXITO_INSTALL_BASE_URL
 if (!$base) { $base = 'https://github.com/alefiengo/doxito/releases' }
 $base = $base.TrimEnd('/')
+# Same rules as install.sh and doxito update: no credentials in the URL, and
+# plain HTTP only for this machine.
+if ($base -match '^[A-Za-z][A-Za-z0-9+.-]*://[^/]*@') {
+    throw (Get-InstallMessage 'La URL de descarga no debe incluir credenciales ni el carácter @.' 'The download URL must not include credentials or the @ character.')
+}
 $uri = [Uri]$base
 if ($uri.UserInfo -or ($uri.Scheme -ne 'https' -and !($uri.Scheme -eq 'http' -and $uri.IsLoopback))) {
     throw (Get-InstallMessage 'La descarga requiere HTTPS o un servidor local.' 'Downloads require HTTPS or a local server.')
@@ -32,13 +37,17 @@ switch ($machine) {
 }
 $asset = "doxito-windows-$arch.exe"
 # GitHub redirects downloads to its asset host. Validate each hop before
-# requesting it, including on Windows PowerShell 5.1.
+# requesting it, including on Windows PowerShell 5.1. Like install.sh: one
+# minute to connect and receive headers or between data, 15 minutes in all.
 function Save-ReleaseAsset([Uri]$Source, [string]$Path, [long]$MaxBytes) {
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $tooSlow = Get-InstallMessage 'La descarga superó el tiempo máximo de 15 minutos.' 'The download exceeded the 15-minute limit.'
     for ($hop = 0; $hop -lt 10; $hop++) {
+        if ($clock.Elapsed.TotalMinutes -ge 15) { throw $tooSlow }
         $request = [Net.HttpWebRequest]::Create($Source)
         $request.AllowAutoRedirect = $false
-        $request.Timeout = 120000
-        $request.ReadWriteTimeout = 120000
+        $request.Timeout = 60000
+        $request.ReadWriteTimeout = 60000
         $response = $request.GetResponse()
         try {
             if ([int]$response.StatusCode -in 301, 302, 303, 307, 308) {
@@ -54,6 +63,7 @@ function Save-ReleaseAsset([Uri]$Source, [string]$Path, [long]$MaxBytes) {
                 $buffer = New-Object byte[] 65536
                 [long]$total = 0
                 while ($true) {
+                    if ($clock.Elapsed.TotalMinutes -ge 15) { throw $tooSlow }
                     $remaining = $MaxBytes - $total
                     $count = [int][Math]::Min([long]$buffer.Length, $remaining + 1)
                     $read = $sourceStream.Read($buffer, 0, $count)
