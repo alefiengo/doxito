@@ -8,7 +8,7 @@ Doxito is an AI agent for Docker in your terminal: ask in plain language, it inv
 
 *Real demo-mode output with a Claude model (`claude-sonnet-5-5`) and sample data.*
 
-The current version is **0.2.2** (2026-12-03). The interface supports English and Spanish; model replies are requested in the selected language but remain model-generated. Documentation is in English; this README is also available in [Spanish](README.es.md).
+The current version is **0.3.0** (2026-12-04). The interface supports English and Spanish; model replies are requested in the selected language but remain model-generated. Documentation is in English; this README is also available in [Spanish](README.es.md).
 
 ## Quick start
 
@@ -96,10 +96,10 @@ Windows binaries are unsigned. Smart App Control blocks them when it is on, incl
 | Setting | Effect |
 |---|---|
 | `DOXITO_VERSION` | Installer release tag; default `latest`. Does not pin `doxito update`. |
-| `DOXITO_INSTALL_BASE_URL` | Release mirror; default `https://github.com/alefiengo/doxito/releases`. Assets use `latest/download/<asset>` or `download/<tag>/<asset>`. |
+| `DOXITO_INSTALL_BASE_URL` | Release mirror; default `https://github.com/alefiengo/doxito/releases`. Assets use `latest/download/<asset>` or `download/<tag>/<asset>`. A custom mirror must also serve `<base>/latest` as JSON with a stable `tag_name` for `doxito update`; the default uses the GitHub releases API. |
 | `DOXITO_ALLOW_ROOT=1` | Unix installer-only root override. |
 
-Assets are `doxito-<os>-<arch>`, with `.exe` on Windows. A mirror used by the updater must also serve `<base>/latest` JSON with a stable `tag_name`.
+Assets are `doxito-<os>-<arch>`, with `.exe` on Windows.
 
 Run `doxito update` as the user owning the executable to install a newer stable version. The updater refuses root and requires write access to the executable's directory. Checksums provide integrity, not publisher authentication; see [release integrity](#privacy) for replacement behavior and platform verification limits.
 
@@ -194,16 +194,17 @@ Try `Show my containers`, `Which containers are stopped?`, `Why did api-server c
 | `/clear` | Clear transcript, model history and action/name records; retain consent. |
 | `/help` | Help. |
 | `/reconnect` | Reconnect and restart event monitoring. |
+| `/exit` | Quit Doxito (also `/quit`). |
 
-English command names work in both UI languages. Spanish aliases `/motor`, `/ayuda`, `/explica`, `/diagnostico` and `/reconectar` also work in both; help and completion use the UI language.
+English command names work in both UI languages. Spanish aliases `/motor`, `/ayuda`, `/explica`, `/diagnostico`, `/reconectar` and `/salir` also work in both; help and completion use the UI language.
 
-`Enter` sends; `Up`/`Down` navigate input history; `PgUp`/`PgDn` scroll; `?` or `/help` opens help; `Ctrl+C` quits. Type `/` or `@` for command or container-name completion; `Tab`/`Enter` accepts and `Esc` dismisses. `Esc` interrupts a reply and can retain a sanitized partial. Model status shows locality, token usage and an estimate when a model price is known.
+`Enter` sends; `Up`/`Down` navigate input history; `PgUp`/`PgDn` scroll; `?` or `/help` opens help; `/exit` or `Ctrl+C` quits. Type `/` or `@` for command or container-name completion; `Tab`/`Enter` accepts and `Esc` dismisses. `Esc` interrupts a reply and can retain a sanitized partial. Model status shows locality, token usage and an estimate when a model price is known.
 
 ### Actions and approval
 
-Every proposed action has its own `Confirm action` dialog (`Confirmar acción` in Spanish), initially focused on `Cancel`. It shows the target, engine, endpoint, expected effect, expiry and, for model requests, the reason. Proposals are single use and expire after two minutes. Scroll long reviews with arrows or PgUp/PgDn: `Confirmar` is enabled only after every body line has been displayed. Resizing preserves completed logical-line coverage; End, paste and held/rapid decision keys cannot bypass review.
+Every proposed action has its own `Confirm action` dialog (`Confirmar acción` in Spanish), initially focused on `Cancel`. It shows the target, engine, endpoint, expected effect, expiry and, for model requests, the reason. Proposals are single use and expire after two minutes. Scroll long reviews with arrows or PgUp/PgDn: `Confirm` (`Confirmar`) is enabled only after every body line has been displayed. Resizing preserves completed logical-line coverage; End, paste and held/rapid decision keys cannot bypass review.
 
-Local rules propose start/stop/restart. With a model configured, the additional actions are image pull, container run, Compose project create/up/down and removal of a stopped managed container outside Compose. Creation uses typed specifications; Compose files are rendered in a new working-directory subfolder, and file creation alone starts no services. Removal is limited to stopped managed containers outside Compose; Compose down preserves volumes. Creation uses restricted typed specifications with loopback port defaults and checks on binds and privileges; these checks do not sandbox an untrusted image.
+Local rules propose start/stop/restart. With a model configured, the additional actions are image pull, container run, Compose project create/up/down and removal of a stopped managed container outside Compose. Creation uses typed specifications; Compose files are rendered in a new working-directory subfolder, and file creation alone starts no services. Removal is limited to stopped managed containers outside Compose; Compose down preserves volumes. Creation uses restricted typed specifications with loopback port defaults and checks on binds and privileges; these checks do not sandbox an untrusted image. Compose files that use `env_file`, `extends` or `label_file`, existing named volumes with a non-local driver or driver options (such as bind-backed volumes), and binds or working directories that contain a blocked system path are rejected.
 
 Only the TUI executes after approval, then reports observed verification or failure. A suspended model turn continues with that result, denial or expiry. During approved execution, `Esc` stops waiting while the action continues within its execution deadline; its late result is displayed without another model request.
 
@@ -211,13 +212,13 @@ Ask `What did you do?` (`¿Qué hiciste?`) for the code-rendered `Actions in thi
 
 ## Configuration
 
-The wizard probes reachability without a key or prompt, reviews the configuration, and activates a usable model without restarting. `Ahora no` or `Esc` keeps local rules. Reopen with `/setup`; replacing an existing file requires `Reemplazar` and first creates a numbered backup.
+The wizard probes reachability without a key or prompt, reviews the configuration, and activates a usable model without restarting. `Not now` (`Ahora no`) or `Esc` keeps local rules. Reopen with `/setup`; replacing an existing file requires `Replace` (`Reemplazar`) and first creates a numbered backup.
 
-Use `/setup`, or `doxito config init [path]` and edit the resulting example. Discovery selects `$DOXITO_CONFIG`, otherwise an absolute `$XDG_CONFIG_HOME/doxito/config.toml`, otherwise `~/.config/doxito/config.toml`. An explicit `config init` path overrides discovery; explicit paths and `DOXITO_CONFIG` may be relative. Set `[ui] language = "en"` or `"es"` to choose English or Spanish, including model replies. When unset, the first non-empty `LC_ALL`, `LC_MESSAGES`, or `LANG` selects Spanish if it starts with `es`; all other values (including empty, `C`, and `POSIX`) select English. On Windows, when all three variables are empty, Doxito uses the user default UI language. `/config` and `doxito config` show the active language and its source. Guided setup preserves the language.
+Use `/setup`, or `doxito config init [path]` and edit the resulting example. Discovery selects `$DOXITO_CONFIG`, otherwise an absolute `$XDG_CONFIG_HOME/doxito/config.toml`, otherwise `~/.config/doxito/config.toml`. An explicit `config init` path overrides discovery; explicit paths and `DOXITO_CONFIG` may be relative. Set `[ui] language = "en"` or `"es"` to choose English or Spanish, including model replies. When unset, the first interactive start asks for the language (English preselected) and saves the choice there, keeping a numbered backup of an existing file; an invalid file is never rewritten. Non-interactive commands without `[ui] language` use English; locale variables do not select the language. `/config` and `doxito config` show the active language and its source. Guided setup preserves the language.
 
 The example generated by `doxito config init` documents defaults, provider examples, timeouts, privacy, action policy and session retention. To configure a provider manually, uncomment `[llm]` and exactly one provider example; see [Connect a model](#connect-a-model).
 
-Keys come from the environment variable named by `api_key_env`; a literal `api_key` field is rejected. Before the first remote request, the TUI offers `Permitir`, `Permitir incluyendo logs` and `No permitir`. Denial or `Esc` uses local rules. Consent belongs to the session and destination; changing only the model preserves it, changing endpoint or locality resets it. Loopback destinations need no consent and can receive logs. See [exact data flows](#privacy).
+Keys come from the environment variable named by `api_key_env`; a literal `api_key` field is rejected. Before the first remote request, the TUI offers `Allow` (`Permitir`), `Allow including logs` (`Permitir incluyendo logs`) and `Deny` (`No permitir`). Denial or `Esc` uses local rules. Consent belongs to the session and destination; changing only the model preserves it, changing endpoint or locality resets it. Loopback destinations need no consent and can receive logs. See [exact data flows](#privacy).
 
 `/model <provider> <model>` changes only the session. The configured provider retains its base URL/key-variable setting; other presets use their defaults and conventional key variables (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OLLAMA_API_KEY`). Local Ollama can work without a key. Switching to `openai-compatible` requires it to be the configured provider. Switching is available after successful model activation.
 

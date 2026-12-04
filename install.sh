@@ -53,10 +53,10 @@ tmp=$(mktemp -d "$dir/.doxito-install.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 trap 'exit 1' HUP INT TERM
 download() {
-  curl --fail --silent --show-error --location --proto "$protocols" --proto-redir '=https' --max-time 120 --output "$tmp/$1" "$url/$1"
+  curl --fail --silent --show-error --location --proto "$protocols" --proto-redir '=https' --max-time 120 --max-filesize "$2" --output "$tmp/$1" "$url/$1"
 }
-download checksums.txt
-download "$asset"
+download checksums.txt 1048576
+download "$asset" 268435456
 expected=$(awk -v asset="$asset" 'NF==2 && ($2==asset || $2=="*" asset) {print tolower($1)}' "$tmp/checksums.txt")
 if command -v sha256sum >/dev/null 2>&1; then
   actual=$(sha256sum < "$tmp/$asset")

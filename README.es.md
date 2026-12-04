@@ -8,7 +8,7 @@ Doxito es un agente de IA para Docker en tu terminal: puedes preguntar en lengua
 
 *Salida real del modo demo con un modelo Claude (`claude-sonnet-5-5`) y datos de ejemplo.*
 
-La versión actual es **0.2.2** (2026-12-03). La interfaz admite inglés y español; las respuestas del modelo se solicitan en el idioma seleccionado, pero siguen siendo generadas por el modelo. La documentación técnica está en inglés; este README también está disponible en [inglés](README.md).
+La versión actual es **0.3.0** (2026-12-04). La interfaz admite inglés y español; las respuestas del modelo se solicitan en el idioma seleccionado, pero siguen siendo generadas por el modelo. La documentación técnica está en inglés; este README también está disponible en [inglés](README.md).
 
 ## Inicio rápido
 
@@ -96,10 +96,10 @@ Los binarios de Windows no están firmados. Smart App Control los bloquea cuando
 | Ajuste | Efecto |
 |---|---|
 | `DOXITO_VERSION` | Etiqueta de la versión del instalador; por defecto, `latest`. No fija la versión de `doxito update`. |
-| `DOXITO_INSTALL_BASE_URL` | Espejo de versiones; por defecto, `https://github.com/alefiengo/doxito/releases`. Los archivos usan `latest/download/<asset>` o `download/<tag>/<asset>`. |
+| `DOXITO_INSTALL_BASE_URL` | Espejo de versiones; por defecto, `https://github.com/alefiengo/doxito/releases`. Los archivos usan `latest/download/<asset>` o `download/<tag>/<asset>`. Un espejo propio también debe servir JSON en `<base>/latest` con un `tag_name` estable para `doxito update`; el valor por defecto usa la API de versiones de GitHub. |
 | `DOXITO_ALLOW_ROOT=1` | Permite ejecutar como root solo el instalador de Unix. |
 
-Los archivos se llaman `doxito-<os>-<arch>`, con `.exe` en Windows. Un espejo usado por el actualizador también debe servir JSON en `<base>/latest` con un `tag_name` estable.
+Los archivos se llaman `doxito-<os>-<arch>`, con `.exe` en Windows.
 
 Ejecutar `doxito update` con el usuario propietario del ejecutable para instalar una versión estable más reciente. El actualizador rechaza la ejecución como root y requiere acceso de escritura al directorio del ejecutable. Las sumas de verificación proporcionan integridad, pero no autentican al publicador; consultar [integridad de las versiones](#privacidad) para conocer el comportamiento del reemplazo y los límites de verificación por plataforma.
 
@@ -194,16 +194,17 @@ Probar `Muéstrame los contenedores`, `¿Cuáles están detenidos?`, `¿Por qué
 | `/clear` | Borrar la transcripción, el historial del modelo y los registros de acciones y nombres; conservar el consentimiento. |
 | `/help` | Ayuda. |
 | `/reconnect` | Volver a conectar y reiniciar el monitoreo de eventos. |
+| `/exit` | Salir de Doxito (también `/quit`). |
 
-Los nombres de comandos en inglés funcionan en ambos idiomas de la interfaz. Los alias en español `/motor`, `/ayuda`, `/explica`, `/diagnostico` y `/reconectar` también funcionan en ambos; la ayuda y el autocompletado usan el idioma de la interfaz.
+Los nombres de comandos en inglés funcionan en ambos idiomas de la interfaz. Los alias en español `/motor`, `/ayuda`, `/explica`, `/diagnostico`, `/reconectar` y `/salir` también funcionan en ambos; la ayuda y el autocompletado usan el idioma de la interfaz.
 
-`Enter` envía; `Up`/`Down` recorren el historial de entrada; `PgUp`/`PgDn` desplazan la vista; `?` o `/help` abre la ayuda; `Ctrl+C` sale. Escribir `/` o `@` para autocompletar comandos o nombres de contenedores; `Tab`/`Enter` acepta y `Esc` descarta. `Esc` interrumpe una respuesta y puede conservar una parte saneada. El estado del modelo muestra si es local o remoto, el uso de tokens y una estimación cuando se conoce el precio del modelo.
+`Enter` envía; `Up`/`Down` recorren el historial de entrada; `PgUp`/`PgDn` desplazan la vista; `?` o `/help` abre la ayuda; `/exit` o `Ctrl+C` sale. Escribir `/` o `@` para autocompletar comandos o nombres de contenedores; `Tab`/`Enter` acepta y `Esc` descarta. `Esc` interrumpe una respuesta y puede conservar una parte saneada. El estado del modelo muestra si es local o remoto, el uso de tokens y una estimación cuando se conoce el precio del modelo.
 
 ### Acciones y aprobación
 
 Cada acción propuesta tiene su propio diálogo «Confirmar acción» («Confirm action» en inglés), con el foco inicial en «Cancelar». Muestra el destino, el motor, el endpoint, el efecto esperado, la caducidad y, para las solicitudes del modelo, el motivo. Las propuestas son de un solo uso y caducan después de dos minutos. Desplazar las revisiones largas con las flechas o PgUp/PgDn: «Confirmar» solo se habilita después de que se hayan mostrado todas las líneas del cuerpo. Cambiar el tamaño de la terminal conserva la cobertura de las líneas lógicas ya vistas; End, pegar texto y las teclas de decisión mantenidas o pulsadas rápidamente no permiten omitir la revisión.
 
-Las reglas locales proponen iniciar, detener o reiniciar. Con un modelo configurado, las acciones adicionales son descargar imágenes, ejecutar contenedores, crear, levantar o bajar proyectos de Compose y eliminar un contenedor administrado detenido que esté fuera de Compose. La creación usa especificaciones tipadas; los archivos de Compose se generan en una nueva subcarpeta del directorio de trabajo y crear los archivos por sí solo no inicia servicios. La eliminación se limita a contenedores administrados detenidos fuera de Compose; bajar un proyecto de Compose conserva los volúmenes. La creación usa especificaciones tipadas restringidas con puertos en loopback por defecto y controles sobre los montajes bind y los privilegios; estos controles no aíslan una imagen que no sea de confianza.
+Las reglas locales proponen iniciar, detener o reiniciar. Con un modelo configurado, las acciones adicionales son descargar imágenes, ejecutar contenedores, crear, levantar o bajar proyectos de Compose y eliminar un contenedor administrado detenido que esté fuera de Compose. La creación usa especificaciones tipadas; los archivos de Compose se generan en una nueva subcarpeta del directorio de trabajo y crear los archivos por sí solo no inicia servicios. La eliminación se limita a contenedores administrados detenidos fuera de Compose; bajar un proyecto de Compose conserva los volúmenes. La creación usa especificaciones tipadas restringidas con puertos en loopback por defecto y controles sobre los montajes bind y los privilegios; estos controles no aíslan una imagen que no sea de confianza. Se rechazan los archivos de Compose que usan `env_file`, `extends` o `label_file`, los volúmenes con nombre existentes con un driver distinto de `local` o con opciones de driver (como los respaldados por bind), y los montajes bind o directorios de trabajo que contienen una ruta bloqueada del sistema.
 
 Solo la TUI ejecuta después de la aprobación y luego informa la verificación observada o el fallo. Un turno del modelo suspendido continúa con ese resultado, la denegación o la caducidad. Durante una ejecución aprobada, `Esc` deja de esperar mientras la acción continúa dentro de su plazo de ejecución; el resultado tardío se muestra sin otra solicitud al modelo.
 
@@ -213,7 +214,7 @@ Preguntar `¿Qué hiciste?` (`What did you do?` en inglés) para ver el resumen 
 
 El asistente comprueba la conectividad sin clave ni pregunta, revisa la configuración y activa un modelo utilizable sin reiniciar. «Ahora no» o `Esc` conserva las reglas locales. Volver a abrirlo con `/setup`; reemplazar un archivo existente requiere «Reemplazar» y primero crea un respaldo numerado.
 
-Usar `/setup` o `doxito config init [path]` y editar el ejemplo resultante. La búsqueda de configuración elige `$DOXITO_CONFIG`; en su defecto, una ruta absoluta `$XDG_CONFIG_HOME/doxito/config.toml`; en su defecto, `~/.config/doxito/config.toml`. Una ruta explícita de `config init` tiene prioridad sobre esa búsqueda; las rutas explícitas y `DOXITO_CONFIG` pueden ser relativas. Definir `[ui] language = "en"` o `"es"` para elegir inglés o español, incluidas las respuestas del modelo. Si no se define, el primer valor no vacío de `LC_ALL`, `LC_MESSAGES` o `LANG` selecciona español si comienza con `es`; todos los demás valores (incluidos vacío, `C` y `POSIX`) seleccionan inglés. En Windows, cuando las tres variables están vacías, Doxito usa el idioma predeterminado de la interfaz del usuario. `/config` y `doxito config` muestran el idioma activo y su origen. La configuración guiada conserva el idioma.
+Usar `/setup` o `doxito config init [path]` y editar el ejemplo resultante. La búsqueda de configuración elige `$DOXITO_CONFIG`; en su defecto, una ruta absoluta `$XDG_CONFIG_HOME/doxito/config.toml`; en su defecto, `~/.config/doxito/config.toml`. Una ruta explícita de `config init` tiene prioridad sobre esa búsqueda; las rutas explícitas y `DOXITO_CONFIG` pueden ser relativas. Definir `[ui] language = "en"` o `"es"` para elegir inglés o español, incluidas las respuestas del modelo. Si no se define, el primer inicio interactivo pregunta el idioma (con inglés preseleccionado) y guarda la elección en ese archivo; si el archivo ya existía, antes crea una copia de seguridad numerada, y un archivo no válido nunca se reescribe. Los comandos no interactivos sin `[ui] language` usan inglés; las variables de locale no eligen el idioma. `/config` y `doxito config` muestran el idioma activo y su origen. La configuración guiada conserva el idioma.
 
 El ejemplo generado por `doxito config init` documenta los valores predeterminados, ejemplos de proveedores, tiempos de espera, privacidad, política de acciones y retención de sesiones. Para configurar un proveedor manualmente, quitar los comentarios de `[llm]` y de exactamente un ejemplo de proveedor; consultar [Conectar un modelo](#conectar-un-modelo).
 

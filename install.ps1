@@ -1,5 +1,6 @@
 ﻿$ErrorActionPreference = 'Stop'
-# Match the application's locale precedence, including the Windows UI fallback.
+# Installer messages follow the locale, with the Windows UI fallback; the
+# application itself asks for its language on first start.
 $installLocale = $env:LC_ALL
 if (!$installLocale) { $installLocale = $env:LC_MESSAGES }
 if (!$installLocale) { $installLocale = $env:LANG }
@@ -32,7 +33,7 @@ switch ($machine) {
 $asset = "doxito-windows-$arch.exe"
 # GitHub redirects downloads to its asset host. Validate each hop before
 # requesting it, including on Windows PowerShell 5.1.
-function Save-ReleaseAsset([Uri]$Source, [string]$Path) {
+function Save-ReleaseAsset([Uri]$Source, [string]$Path, [long]$MaxBytes) {
     for ($hop = 0; $hop -lt 10; $hop++) {
         $request = [Net.HttpWebRequest]::Create($Source)
         $request.AllowAutoRedirect = $false
@@ -47,9 +48,27 @@ function Save-ReleaseAsset([Uri]$Source, [string]$Path) {
                 continue
             }
             if ([int]$response.StatusCode -ne 200) { throw (Get-InstallMessage 'No se pudo descargar el archivo.' 'Could not download the file.') }
+            $sourceStream = $response.GetResponseStream()
             $fileStream = [IO.File]::Create($Path)
-            try { $response.GetResponseStream().CopyTo($fileStream) }
-            finally { $fileStream.Dispose() }
+            try {
+                $buffer = New-Object byte[] 65536
+                [long]$total = 0
+                while ($true) {
+                    $remaining = $MaxBytes - $total
+                    $count = [int][Math]::Min([long]$buffer.Length, $remaining + 1)
+                    $read = $sourceStream.Read($buffer, 0, $count)
+                    if ($read -eq 0) { break }
+                    if ($read -gt $remaining) {
+                        throw (Get-InstallMessage 'El archivo supera el límite de tamaño.' 'Downloaded file exceeds its size limit.')
+                    }
+                    $fileStream.Write($buffer, 0, $read)
+                    $total += $read
+                }
+            }
+            finally {
+                $fileStream.Dispose()
+                $sourceStream.Dispose()
+            }
             return
         }
         finally { $response.Dispose() }
@@ -63,8 +82,8 @@ $null = New-Item -ItemType Directory -Path $tmp
 try {
     $sums = Join-Path $tmp 'checksums.txt'
     $file = Join-Path $tmp $asset
-    Save-ReleaseAsset "$url/checksums.txt" $sums
-    Save-ReleaseAsset "$url/$asset" $file
+    Save-ReleaseAsset "$url/checksums.txt" $sums 1MB
+    Save-ReleaseAsset "$url/$asset" $file 256MB
     $pattern = '^([0-9a-fA-F]{64})\s+\*?' + [regex]::Escape($asset) + '$'
     $expected = @(Get-Content -LiteralPath $sums | ForEach-Object { if ($_ -cmatch $pattern) { $Matches[1] } })
     if ($expected.Count -ne 1 -or (Get-Item $file).Length -eq 0 -or (Get-FileHash -Algorithm SHA256 $file).Hash -ne $expected[0]) {

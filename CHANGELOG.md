@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.3.0 — 2026-12-04
+
+### Added
+
+- Add `/exit` (also `/quit` and `/salir`) to quit the TUI.
+- Ask for the interface language on the first interactive start, with English preselected, and save the choice in the configuration file.
+
+### Changed
+
+- Without `[ui] language`, use English; locale variables and the Windows UI language no longer select the language.
+- `doxito update` failures name the cause: HTTP status, timeout, network, or the folder that lacks write permission.
+- `doxito <command> --help` and `-h` print the general help and exit 0.
+- `doxito doctor` distinguishes a missing `api_key_env` from an empty key variable; `config init` without a resolvable path says how to fix it.
+- `doxito logs` no longer waits for the Compose availability check.
+- With a model configured, Spanish verbs such as `detenga` and `inicie` map to Compose up/down for projects.
+- Release binaries are built with Go 1.27.2 and pass vet, race tests and the third-party notice check before publishing.
+
+### Security
+
+- Reject Compose files that use `env_file`, `extends` or `label_file`, which Compose resolves outside the reviewed configuration.
+- Reject existing named volumes with a non-local driver or driver options (such as bind-backed volumes), and Compose volume names other than `<project>_<key>`.
+- Reject binds and working directories that contain a blocked system path.
+- Limit installer download sizes (1 MiB checksums, 256 MiB binary).
+
+### Fixed
+
+- A Compose action rejected before reaching the engine is no longer reported as an unverified result.
+- `doxito update` with `DOXITO_INSTALL_BASE_URL` set to the default releases URL.
+- `/reconnect` completion is case-insensitive like other commands.
+- README: English button names, and `--help` now lists `-a` and the `--tail` range.
+
 ## 0.2.2 — 2026-12-03
 
 ### Added
