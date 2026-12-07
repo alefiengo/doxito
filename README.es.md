@@ -8,7 +8,7 @@ Doxito es un agente de IA para Docker en tu terminal: puedes preguntar en lengua
 
 *Salida real del modo demo con un modelo Claude (`claude-sonnet-5-5`) y datos de ejemplo.*
 
-La versión actual es **0.3.1** (2026-12-04). La interfaz admite inglés y español; las respuestas del modelo se solicitan en el idioma seleccionado, pero siguen siendo generadas por el modelo. La documentación técnica está en inglés; este README también está disponible en [inglés](README.md).
+La versión actual es **0.3.2** (2026-12-07). La interfaz admite inglés y español; las respuestas del modelo se solicitan en el idioma seleccionado, pero siguen siendo generadas por el modelo. La documentación técnica está en inglés; este README también está disponible en [inglés](README.md).
 
 ## Inicio rápido
 
@@ -67,7 +67,7 @@ model = "llama3.1"
 base_url = "http://localhost:11434"
 ```
 
-Los destinos remotos requieren HTTPS, una clave, `[privacy] remote_allowed = true` y el consentimiento de la sesión antes de la primera solicitud (`--allow-remote` en modo de impresión). Los fragmentos de logs requieren un permiso aparte (`--share-logs` en modo de impresión).
+Los destinos remotos requieren HTTPS, una clave, `[privacy] remote_allowed = true` y el consentimiento de la sesión antes de la primera solicitud (`--allow-remote` en modo de impresión). Los fragmentos de logs requieren un permiso aparte (`--share-logs` en modo de impresión) y pasan por el ocultamiento de datos sensibles antes de enviarse.
 
 Usar `/model` para ver el modelo actual o `/model <provider> <model>` para cambiarlo durante la sesión. Usar `/setup` para abrir la configuración guiada; activa un modelo utilizable sin reiniciar.
 
@@ -95,7 +95,7 @@ Los binarios de Windows no están firmados. Smart App Control los bloquea cuando
 
 | Ajuste | Efecto |
 |---|---|
-| `DOXITO_VERSION` | Etiqueta de la versión del instalador, con el prefijo `v` (por ejemplo, `v0.3.1`); por defecto, `latest`. No fija la versión de `doxito update`. |
+| `DOXITO_VERSION` | Etiqueta de la versión del instalador, con el prefijo `v` (por ejemplo, `v0.3.2`); por defecto, `latest`. No fija la versión de `doxito update`. |
 | `DOXITO_INSTALL_BASE_URL` | Espejo de versiones; por defecto, `https://github.com/alefiengo/doxito/releases`. Los archivos usan `latest/download/<asset>` o `download/<tag>/<asset>`. Un espejo propio también debe servir JSON en `<base>/latest` con un `tag_name` estable para `doxito update`; el valor por defecto usa la API de versiones de GitHub. La URL debe usar HTTPS, o HTTP sin cifrar solo para `localhost`, `[::1]` o una dirección `127.x.y.z`, y no debe contener credenciales ni `@` antes de la ruta. |
 | `DOXITO_ALLOW_ROOT=1` | Permite ejecutar como root solo el instalador de Unix. |
 
@@ -104,11 +104,11 @@ Los archivos se llaman `doxito-<os>-<arch>`, con `.exe` en Windows.
 Para instalar una versión concreta:
 
 ```sh
-DOXITO_VERSION=v0.3.1 sh ./install.sh
+DOXITO_VERSION=v0.3.2 sh ./install.sh
 ```
 
 ```powershell
-$env:DOXITO_VERSION = 'v0.3.1'
+$env:DOXITO_VERSION = 'v0.3.2'
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
@@ -195,7 +195,7 @@ save = true
 max_sessions = 20
 ```
 
-Las sesiones son archivos JSON en `$XDG_STATE_HOME/doxito/sessions`, cuya ubicación predeterminada es `~/.local/state/doxito/sessions`. La retención conserva las sesiones actualizadas más recientemente. `doxito --resume` ofrece elegir un número o un ID; `doxito --resume <id>` muestra la transcripción y acepta preguntas de seguimiento hasta una línea vacía o EOF. Para una sola pregunta de seguimiento, usar `doxito --resume <id> -p 'Dame un ejemplo'`. Compartir el contexto guardado de forma remota requiere **ambas** opciones de consentimiento porque las respuestas guardadas pueden contener logs. La TUI no guarda sesiones. Consultar los [límites de almacenamiento y ocultamiento de datos sensibles](#privacidad).
+Las sesiones son archivos JSON en `$XDG_STATE_HOME/doxito/sessions`, cuya ubicación predeterminada es `~/.local/state/doxito/sessions`. La retención conserva las sesiones actualizadas más recientemente. `doxito --resume` ofrece elegir un número o un ID; `doxito --resume <id>` muestra la transcripción y acepta preguntas de seguimiento hasta una línea vacía o EOF. Para una sola pregunta de seguimiento, usar `doxito --resume <id> -p 'Dame un ejemplo'`. Compartir el contexto guardado de forma remota requiere **ambas** opciones de consentimiento porque las respuestas guardadas pueden contener logs; sin `--share-logs`, `--resume` avisa de que la conversación guardada no se envía. Una sesión guardada con `--demo` solo se reanuda con `--demo`, y una real, solo sin esa opción. La TUI no guarda sesiones. Consultar los [límites de almacenamiento y ocultamiento de datos sensibles](#privacidad).
 
 ## Chat
 
@@ -241,9 +241,9 @@ Usar `/setup` o `doxito config init [path]` y editar el ejemplo resultante. La b
 
 El ejemplo generado por `doxito config init` documenta los valores predeterminados, ejemplos de proveedores, tiempos de espera, privacidad, política de acciones y retención de sesiones. Para configurar un proveedor manualmente, quitar los comentarios de `[llm]` y de exactamente un ejemplo de proveedor; consultar [Conectar un modelo](#conectar-un-modelo).
 
-Las claves provienen de la variable de entorno indicada por `api_key_env`; se rechaza un campo literal `api_key`. Antes de la primera solicitud remota, la TUI ofrece «Permitir», «Permitir incluyendo logs» y «No permitir». La denegación o `Esc` usa las reglas locales. El consentimiento pertenece a la sesión y al destino; cambiar solo el modelo lo conserva, cambiar el endpoint o pasar de local a remoto o viceversa lo reinicia. Los destinos loopback no necesitan consentimiento y pueden recibir logs. Consultar los [flujos exactos de datos](#privacidad).
+Las claves provienen de la variable de entorno indicada por `api_key_env`; se rechaza un campo literal `api_key`. Antes de la primera solicitud remota, la TUI ofrece «Permitir», «Permitir incluyendo logs» y «No permitir». La denegación o `Esc` usa las reglas locales. El consentimiento pertenece a la sesión y al destino; cambiar solo el modelo lo conserva, cambiar el endpoint o pasar de local a remoto o viceversa lo reinicia. Los destinos loopback no necesitan consentimiento y pueden recibir logs. Esto incluye los modelos en la nube de Ollama (nombres terminados en `-cloud`) a los que se accede mediante el daemon local de Ollama, que reenvía las solicitudes a ollama.com. Consultar los [flujos exactos de datos](#privacidad).
 
-`/model <provider> <model>` cambia solo la sesión. El proveedor configurado conserva su URL base y el ajuste de la variable de la clave; los demás ajustes predefinidos usan sus valores predeterminados y las variables de clave convencionales (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OLLAMA_API_KEY`). Ollama local puede funcionar sin clave. Para cambiar a `openai-compatible`, este debe ser el proveedor configurado. El cambio está disponible después de activar un modelo correctamente.
+`/model <provider> <model>` cambia solo la sesión. El proveedor configurado conserva su URL base y el ajuste de la variable de la clave; los demás ajustes predefinidos usan sus valores predeterminados y las variables de clave convencionales (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`). El ajuste predefinido de Ollama es local y no envía clave; un proveedor `ollama` configurado conserva su propia `base_url` y su `api_key_env`. Para cambiar a `openai-compatible`, este debe ser el proveedor configurado. El cambio está disponible después de activar un modelo correctamente.
 
 `doxito doctor` comprueba de forma independiente el motor y el endpoint del modelo. Su sondeo HEAD sin autenticación comprueba la conectividad, pero no la validez de las credenciales ni la disponibilidad del modelo; el sondeo remoto se omite salvo que el acceso remoto esté habilitado. `/doctor` es el comando del chat que comprueba solo el motor.
 

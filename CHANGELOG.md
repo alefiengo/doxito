@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.3.2 — 2026-12-07
+
+### Changed
+
+- `doxito doctor` and the `Connection` field of guided setup say that the reachability check sends no key, so the key and the model are not verified yet.
+- When a model request fails, the notice names the kind of failure: key rejected or no access to the model, rate limited, provider could not complete the request, could not connect, timed out, or request rejected. Provider text is never shown.
+- `/model ollama <model>` uses the local Ollama preset and sends no key. A configured `ollama` provider keeps its own `base_url` and `api_key_env`.
+- `/ayuda` opens the help like `/help`, and TUI commands work in any letter case with a single Enter.
+- English requests to "bring up", "bring down" or "take down" a container or Compose project are understood.
+- Saved conversations record whether they used demo data: `--resume` continues a demo conversation only with `--demo`, and a real one only without it. Older sessions load as real.
+- `--resume` without `--share-logs` says that the saved conversation is not sent to the remote model.
+- `doxito -p` recommends shell commands such as `doxito logs <name>` and `doxito inspect <name>` instead of TUI commands.
+- `/model` always answers in the conversation, also when switching is unavailable or fails.
+
+### Fixed
+
+- The status bar shows whether the active model runs locally or remotely.
+- A container that the engine refused to start is reported as a failed start with its exit code and cause, not as a container that never started. Starting it reports that the engine rejected the operation instead of an internal error.
+- Bringing a Compose project up or down without its project folder is refused as an unmanaged project instead of "the project changed".
+- After a model failure, the local answer to a question about running or stopped containers keeps that filter, and Compose or removal requests are no longer inspected as containers.
+- Host names that appear in logs the model read are no longer flagged as unknown names.
+- `doxito -p ""` no longer reads standard input, and an unknown option is reported as such instead of being taken as the question.
+- `doxito logs --tail N` says the output was limited only when the size limit cut lines, not when the requested number of lines was reached.
+- After the logs or details of a healthy container, Doxito suggests a diagnosis instead of asking why it crashed. A diagnosis that shows the logs no longer lists them as missing evidence, and the reason an action was refused appears as an observation, not a recommendation.
+- The action recap lists an expired proposal at its expiry time.
+- `--resume` restores saved history within the documented 24 KiB budget.
+- Guided setup keeps a custom `llm.timeout`, ignores results from a setup that was abandoned and reopened, and explains in a full sentence how to keep the provider's default URL.
+- Start, stop and restart proposals made after the model read data keep the activity lines of that turn.
+
+### Security
+
+- Log excerpts sent to the model pass through the redactor: recognized credentials arrive as `[REDACTED]`. Unknown formats and personal data can still reach the model.
+
+### Documentation
+
+- Ollama cloud models reached through the local Ollama daemon are treated as local: Doxito asks for neither `remote_allowed` nor consent, although the daemon forwards the requests to ollama.com.
+
 ## 0.3.1 — 2026-12-04
 
 ### Fixed
