@@ -8,7 +8,7 @@ Doxito is an AI agent for Docker in your terminal: ask in plain language, it inv
 
 *Real demo-mode output with a Claude model (`claude-sonnet-5-5`) and sample data.*
 
-The current version is **0.3.2** (2026-12-07). The interface supports English and Spanish; model replies are requested in the selected language but remain model-generated. Documentation is in English; this README is also available in [Spanish](README.es.md).
+The current version is **0.3.3** (2026-12-08). The interface supports English and Spanish; model replies are requested in the selected language but remain model-generated. Documentation is in English; this README is also available in [Spanish](README.es.md).
 
 ## Quick start
 
@@ -95,7 +95,7 @@ Windows binaries are unsigned. Smart App Control blocks them when it is on, incl
 
 | Setting | Effect |
 |---|---|
-| `DOXITO_VERSION` | Installer release tag, with the `v` prefix (for example `v0.3.2`); default `latest`. Does not pin `doxito update`. |
+| `DOXITO_VERSION` | Installer release tag, with the `v` prefix (for example `v0.3.3`); default `latest`. Does not pin `doxito update`. |
 | `DOXITO_INSTALL_BASE_URL` | Release mirror; default `https://github.com/alefiengo/doxito/releases`. Assets use `latest/download/<asset>` or `download/<tag>/<asset>`. A custom mirror must also serve `<base>/latest` as JSON with a stable `tag_name` for `doxito update`; the default uses the GitHub releases API. The URL must use HTTPS, or plain HTTP only for `localhost`, `[::1]` or a `127.x.y.z` address, and must not contain credentials or `@` before the path. |
 | `DOXITO_ALLOW_ROOT=1` | Unix installer-only root override. |
 
@@ -104,11 +104,11 @@ Assets are `doxito-<os>-<arch>`, with `.exe` on Windows.
 To install a specific release:
 
 ```sh
-DOXITO_VERSION=v0.3.2 sh ./install.sh
+DOXITO_VERSION=v0.3.3 sh ./install.sh
 ```
 
 ```powershell
-$env:DOXITO_VERSION = 'v0.3.2'
+$env:DOXITO_VERSION = 'v0.3.3'
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
@@ -268,14 +268,14 @@ Connections support `unix://`, Windows `npipe://` and `tcp://` with verified TLS
 
 ## Verification status
 
-Status reviewed **2026-12-04**; demo verification added **2026-12-03**. Build targets and test fixtures do not establish native runtime support.
+Status reviewed **2026-12-08**; demo verification added **2026-12-03**. Build targets and test fixtures do not establish native runtime support.
 
 | Area | Evidence and limits |
 |---|---|
-| Linux amd64, Docker TUI | Live approval, run (container creation and start), stop and managed-container removal were verified with a model through an OpenAI-compatible gateway and with the Anthropic protocol through a gateway. Compose create, up and down also executed and were verified in both protocols; Compose testing recorded presentation and query failures, and the Anthropic down required an explicit retry. On 2026-12-04 the published 0.3.0 was used live again in both protocols: first-start language picker and guided setup, restart and start approvals and a canceled stop, each checked against Docker, Compose create, up and down, and print mode. These results do not validate all model prose or requests. |
+| Linux amd64, Docker TUI | Live approval, run (container creation and start), stop and managed-container removal were verified with a model through an OpenAI-compatible gateway and with the Anthropic protocol through a gateway. Compose create, up and down also executed and were verified in both protocols; Compose testing recorded presentation and query failures, and the Anthropic down required an explicit retry. On 2026-12-04 the published 0.3.0 was used live again in both protocols: first-start language picker and guided setup, restart and start approvals and a canceled stop, each checked against Docker, Compose create, up and down, and print mode. On 2026-12-07 the published 0.3.2 was used live again in both protocols: doctor and guided setup, model failure notices, TUI commands, restart and start approvals, a start the engine refused, a canceled stop and an expired proposal, each checked against Docker, Compose create, up and down (also requested in English), print mode and resume. These results do not validate all model prose or requests. |
 | Demo mode with a model | Verified live on 2026-12-03 using the Anthropic protocol through an OpenAI-compatible gateway. Responses took 30–200 seconds because of gateway latency. |
-| Public release v0.3.0 | Installed on Linux amd64 with `install.sh` from GitHub Releases without authentication; the binary matched `checksums.txt`, the six release binaries rebuilt bit-for-bit from the source tag, and `doxito update` reported v0.3.0 as the latest stable version (2026-12-04). |
-| Linux installer and updater | Download, checksum verification, tamper rejection and executable replacement were verified against loopback mirrors. `doxito update` was verified on Linux amd64 against real GitHub Releases from v0.2.0, v0.2.1 and a v0.2.1 build to v0.2.2 (2026-12-03), and from v0.2.2 to v0.3.0 (2026-12-04). The updater on Windows and macOS is **not verified**. |
+| Public release v0.3.2 | Installed on Linux amd64 with `install.sh` from GitHub Releases without authentication; the binary matched `checksums.txt`, the six release binaries rebuilt bit-for-bit from the source tag, and `doxito update` reported v0.3.2 as the latest stable version (2026-12-07). |
+| Linux installer and updater | Download, checksum verification, tamper rejection and executable replacement were verified against loopback mirrors. `doxito update` was verified on Linux amd64 against real GitHub Releases from v0.2.0, v0.2.1 and a v0.2.1 build to v0.2.2 (2026-12-03), from v0.2.2 to v0.3.0 and from v0.3.0 to v0.3.1 (2026-12-04), and from v0.3.1 to v0.3.2 (2026-12-07). The updater on Windows and macOS is **not verified**. |
 | Windows installer | On 2026-12-04 the 0.3.0 script was verified in Windows PowerShell 5.1 and PowerShell 7 against GitHub Releases: install, reinstall over an existing binary, rejection of an altered `checksums.txt` or binary from a loopback mirror with the installed binary left in place, refusal of remote plain HTTP and of credentials in the URL, and Spanish messages. The total download deadline was not exercised. The shipped script is UTF-8 with BOM, so accented messages are emitted correctly in the console code page. |
 | Windows runtime and TUI | **Not verified**: Smart App Control blocked the unsigned binary on the test machine before it could run. The Windows updater and Compose runtime are also **not verified**. |
 | Native macOS; Linux/Windows arm64 | Release targets exist; native runtime behavior is **not verified**. |

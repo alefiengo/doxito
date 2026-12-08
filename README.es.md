@@ -8,7 +8,7 @@ Doxito es un agente de IA para Docker en tu terminal: puedes preguntar en lengua
 
 *Salida real del modo demo con un modelo Claude (`claude-sonnet-5-5`) y datos de ejemplo.*
 
-La versión actual es **0.3.2** (2026-12-07). La interfaz admite inglés y español; las respuestas del modelo se solicitan en el idioma seleccionado, pero siguen siendo generadas por el modelo. La documentación técnica está en inglés; este README también está disponible en [inglés](README.md).
+La versión actual es **0.3.3** (2026-12-08). La interfaz admite inglés y español; las respuestas del modelo se solicitan en el idioma seleccionado, pero siguen siendo generadas por el modelo. La documentación técnica está en inglés; este README también está disponible en [inglés](README.md).
 
 ## Inicio rápido
 
@@ -95,7 +95,7 @@ Los binarios de Windows no están firmados. Smart App Control los bloquea cuando
 
 | Ajuste | Efecto |
 |---|---|
-| `DOXITO_VERSION` | Etiqueta de la versión del instalador, con el prefijo `v` (por ejemplo, `v0.3.2`); por defecto, `latest`. No fija la versión de `doxito update`. |
+| `DOXITO_VERSION` | Etiqueta de la versión del instalador, con el prefijo `v` (por ejemplo, `v0.3.3`); por defecto, `latest`. No fija la versión de `doxito update`. |
 | `DOXITO_INSTALL_BASE_URL` | Espejo de versiones; por defecto, `https://github.com/alefiengo/doxito/releases`. Los archivos usan `latest/download/<asset>` o `download/<tag>/<asset>`. Un espejo propio también debe servir JSON en `<base>/latest` con un `tag_name` estable para `doxito update`; el valor por defecto usa la API de versiones de GitHub. La URL debe usar HTTPS, o HTTP sin cifrar solo para `localhost`, `[::1]` o una dirección `127.x.y.z`, y no debe contener credenciales ni `@` antes de la ruta. |
 | `DOXITO_ALLOW_ROOT=1` | Permite ejecutar como root solo el instalador de Unix. |
 
@@ -104,11 +104,11 @@ Los archivos se llaman `doxito-<os>-<arch>`, con `.exe` en Windows.
 Para instalar una versión concreta:
 
 ```sh
-DOXITO_VERSION=v0.3.2 sh ./install.sh
+DOXITO_VERSION=v0.3.3 sh ./install.sh
 ```
 
 ```powershell
-$env:DOXITO_VERSION = 'v0.3.2'
+$env:DOXITO_VERSION = 'v0.3.3'
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
@@ -268,14 +268,14 @@ Las conexiones admiten `unix://`, `npipe://` de Windows y `tcp://` con TLS verif
 
 ## Estado de verificación
 
-Estado revisado el **2026-12-04**; verificación del modo demo agregada el **2026-12-03**. Los destinos de compilación y los datos de prueba no establecen compatibilidad de ejecución nativa.
+Estado revisado el **2026-12-08**; verificación del modo demo agregada el **2026-12-03**. Los destinos de compilación y los datos de prueba no establecen compatibilidad de ejecución nativa.
 
 | Área | Evidencia y límites |
 |---|---|
-| Linux amd64, TUI de Docker | Se verificaron en ejecuciones reales la aprobación, la ejecución (creación e inicio de contenedores), la detención y la eliminación de contenedores administrados con un modelo a través de una pasarela compatible con OpenAI y con el protocolo de Anthropic a través de una pasarela. También se ejecutaron y verificaron la creación, el levantamiento y la bajada de proyectos de Compose en ambos protocolos; las pruebas de Compose registraron fallos de presentación y de consulta, y la bajada con Anthropic requirió un reintento explícito. El 2026-12-04 se volvió a usar en vivo la versión 0.3.0 publicada, en ambos protocolos: el selector de idioma del primer inicio y la configuración guiada, las aprobaciones de reinicio e inicio y una detención cancelada, cada una comprobada contra Docker, la creación, el levantamiento y la bajada de Compose, y el modo de impresión. Estos resultados no validan todos los textos ni las solicitudes del modelo. |
+| Linux amd64, TUI de Docker | Se verificaron en ejecuciones reales la aprobación, la ejecución (creación e inicio de contenedores), la detención y la eliminación de contenedores administrados con un modelo a través de una pasarela compatible con OpenAI y con el protocolo de Anthropic a través de una pasarela. También se ejecutaron y verificaron la creación, el levantamiento y la bajada de proyectos de Compose en ambos protocolos; las pruebas de Compose registraron fallos de presentación y de consulta, y la bajada con Anthropic requirió un reintento explícito. El 2026-12-04 se volvió a usar en vivo la versión 0.3.0 publicada, en ambos protocolos: el selector de idioma del primer inicio y la configuración guiada, las aprobaciones de reinicio e inicio y una detención cancelada, cada una comprobada contra Docker, la creación, el levantamiento y la bajada de Compose, y el modo de impresión. El 2026-12-07 se volvió a usar en vivo la versión 0.3.2 publicada, en ambos protocolos: `doctor` y la configuración guiada, los avisos de fallo del modelo, los comandos de la TUI, las aprobaciones de reinicio e inicio, un inicio que el motor rechazó, una detención cancelada y una propuesta caducada, cada una comprobada contra Docker, la creación, el levantamiento y la bajada de Compose (también pedidos en inglés), el modo de impresión y la reanudación. Estos resultados no validan todos los textos ni las solicitudes del modelo. |
 | Modo demo con un modelo | Verificado en una ejecución real el 2026-12-03 usando el protocolo de Anthropic a través de una pasarela compatible con OpenAI. Las respuestas tardaron entre 30 y 200 segundos por la latencia de la pasarela. |
-| Versión pública v0.3.0 | Se instaló en Linux amd64 con `install.sh` desde GitHub Releases sin autenticación; el binario coincidió con `checksums.txt`, los seis binarios de la versión se recompilaron idénticos byte a byte desde la etiqueta del código fuente y `doxito update` informó que v0.3.0 era la última versión estable (2026-12-04). |
-| Instalador y actualizador de Linux | Se verificaron la descarga, la comprobación de sumas de verificación, el rechazo de archivos alterados y el reemplazo del ejecutable con espejos loopback. `doxito update` se verificó en Linux amd64 contra versiones reales de GitHub Releases, desde v0.2.0, v0.2.1 y una compilación v0.2.1 hasta v0.2.2 (2026-12-03), y desde v0.2.2 hasta v0.3.0 (2026-12-04). El actualizador en Windows y macOS está **sin verificar**. |
+| Versión pública v0.3.2 | Se instaló en Linux amd64 con `install.sh` desde GitHub Releases sin autenticación; el binario coincidió con `checksums.txt`, los seis binarios de la versión se recompilaron idénticos byte a byte desde la etiqueta del código fuente y `doxito update` informó que v0.3.2 era la última versión estable (2026-12-07). |
+| Instalador y actualizador de Linux | Se verificaron la descarga, la comprobación de sumas de verificación, el rechazo de archivos alterados y el reemplazo del ejecutable con espejos loopback. `doxito update` se verificó en Linux amd64 contra versiones reales de GitHub Releases, desde v0.2.0, v0.2.1 y una compilación v0.2.1 hasta v0.2.2 (2026-12-03), desde v0.2.2 hasta v0.3.0 y desde v0.3.0 hasta v0.3.1 (2026-12-04), y desde v0.3.1 hasta v0.3.2 (2026-12-07). El actualizador en Windows y macOS está **sin verificar**. |
 | Instalador de Windows | El 2026-12-04 se verificó el script de 0.3.0 en Windows PowerShell 5.1 y PowerShell 7 contra GitHub Releases: la instalación, la reinstalación sobre un binario existente, el rechazo de un `checksums.txt` o un binario alterados desde un espejo loopback sin tocar el binario instalado, el rechazo de HTTP remoto y de credenciales en la URL, y los mensajes en español. No se ejercitó el plazo total de descarga. El script distribuido usa UTF-8 con BOM, por lo que los mensajes con tildes se emiten correctamente en la página de códigos de la consola. |
 | Ejecución y TUI de Windows | **Sin verificar**: Smart App Control bloqueó el binario sin firma en el equipo de prueba antes de que pudiera ejecutarse. El actualizador de Windows y la ejecución de Compose también están **sin verificar**. |
 | macOS nativo; Linux/Windows arm64 | Existen destinos de compilación para las versiones; el comportamiento de la ejecución nativa está **sin verificar**. |

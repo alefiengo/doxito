@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.3 — 2026-12-08
+
+### Fixed
+
+- In English, answers that describe a state or a future ("Three containers are stopped", "The stopped containers are web and db", "web will be restarted once you confirm", "web is not stopped") are no longer cut and no longer end with a note saying that no action ran. A real report of an action result is still removed.
+- A container whose start the engine refused is reported to the model as a failed start with its exit code, in diagnoses and in the container list, instead of a container that never started. The model sends you to `/diagnose` (or `doxito inspect` in print mode) for the engine's cause instead of the logs, which such a container does not have, and `/diagnose` suggests its details instead of its logs.
+- Answers describe a container in the created state by its state instead of saying it "was created", which was cut as if it reported an action.
+- The model knows that bringing up a Compose project or running a container pulls missing images and never builds.
+
 ## 0.3.2 — 2026-12-07
 
 ### Changed
