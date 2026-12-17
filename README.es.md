@@ -8,7 +8,7 @@ Doxito es un agente de IA para Docker en tu terminal: puedes preguntar en lengua
 
 *Salida real del modo demo con un modelo Claude (`claude-sonnet-5-5`) y datos de ejemplo.*
 
-La versión actual es **0.3.3** (2026-12-08). La interfaz admite inglés y español; las respuestas del modelo se solicitan en el idioma seleccionado, pero siguen siendo generadas por el modelo. La documentación técnica está en inglés; este README también está disponible en [inglés](README.md).
+La versión actual es **0.4.0** (2026-12-17). La interfaz admite inglés y español; las respuestas del modelo se solicitan en el idioma seleccionado, pero siguen siendo generadas por el modelo. La documentación técnica está en inglés; este README también está disponible en [inglés](README.md).
 
 ## Inicio rápido
 
@@ -95,7 +95,7 @@ Los binarios de Windows no están firmados. Smart App Control los bloquea cuando
 
 | Ajuste | Efecto |
 |---|---|
-| `DOXITO_VERSION` | Etiqueta de la versión del instalador, con el prefijo `v` (por ejemplo, `v0.3.3`); por defecto, `latest`. No fija la versión de `doxito update`. |
+| `DOXITO_VERSION` | Etiqueta de la versión del instalador, con el prefijo `v` (por ejemplo, `v0.4.0`); por defecto, `latest`. No fija la versión de `doxito update`. |
 | `DOXITO_INSTALL_BASE_URL` | Espejo de versiones; por defecto, `https://github.com/alefiengo/doxito/releases`. Los archivos usan `latest/download/<asset>` o `download/<tag>/<asset>`. Un espejo propio también debe servir JSON en `<base>/latest` con un `tag_name` estable para `doxito update`; el valor por defecto usa la API de versiones de GitHub. La URL debe usar HTTPS, o HTTP sin cifrar solo para `localhost`, `[::1]` o una dirección `127.x.y.z`, y no debe contener credenciales ni `@` antes de la ruta. |
 | `DOXITO_ALLOW_ROOT=1` | Permite ejecutar como root solo el instalador de Unix. |
 
@@ -104,11 +104,11 @@ Los archivos se llaman `doxito-<os>-<arch>`, con `.exe` en Windows.
 Para instalar una versión concreta:
 
 ```sh
-DOXITO_VERSION=v0.3.3 sh ./install.sh
+DOXITO_VERSION=v0.4.0 sh ./install.sh
 ```
 
 ```powershell
-$env:DOXITO_VERSION = 'v0.3.3'
+$env:DOXITO_VERSION = 'v0.4.0'
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
@@ -290,7 +290,7 @@ Doxito no tiene telemetría, analítica ni informes de fallos. Solo contacta a G
 
 Sin un modelo configurado, la conversación habitual solo contacta al motor. Los sondeos de conectividad no comprueban las credenciales ni la disponibilidad del modelo.
 
-Cuando hay un modelo activo, las solicitudes incluyen instrucciones del sistema y esquemas de herramientas, preguntas saneadas e historial reciente limitado, y resultados de herramientas limitados. Los resultados de herramientas pueden incluir nombres de contenedores, ID cortos, referencias de imágenes, datos del ciclo de vida y de salud, diagnósticos, metadatos del motor, resúmenes de recursos, uso, eventos y decisiones u observaciones de acciones. Las preguntas de inventario reconocidas envían los mismos resultados de inventario que Doxito muestra antes de que el modelo responda.
+Cuando hay un modelo activo, las solicitudes incluyen instrucciones del sistema y esquemas de herramientas, preguntas saneadas e historial reciente limitado, y resultados de herramientas limitados. Los resultados de herramientas pueden incluir nombres de contenedores, ID cortos, referencias, etiquetas y digests de imágenes, tamaños de imágenes y rutas de volúmenes declarados, nombres de proyectos y servicios de Compose, puertos publicados con sus direcciones de host, datos del ciclo de vida y de salud, diagnósticos, metadatos del motor, resúmenes de recursos, uso, eventos y decisiones u observaciones de acciones. Las preguntas de inventario reconocidas envían los mismos resultados de inventario que Doxito muestra antes de que el modelo responda.
 
 Las solicitudes remotas requieren permiso en la configuración y consentimiento de la sesión para el destino. Los fragmentos de logs requieren un permiso aparte; el modo de impresión usa `--allow-remote` y `--share-logs`. Los proveedores loopback no necesitan diálogo de consentimiento y pueden recibir logs. Un servidor loopback puede reenviar datos a otro lugar; Doxito no puede verificar adónde van en última instancia. Los proveedores pueden conservar datos según políticas que Doxito no verifica.
 

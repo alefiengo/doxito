@@ -8,7 +8,7 @@ Doxito is an AI agent for Docker in your terminal: ask in plain language, it inv
 
 *Real demo-mode output with a Claude model (`claude-sonnet-5-5`) and sample data.*
 
-The current version is **0.3.3** (2026-12-08). The interface supports English and Spanish; model replies are requested in the selected language but remain model-generated. Documentation is in English; this README is also available in [Spanish](README.es.md).
+The current version is **0.4.0** (2026-12-17). The interface supports English and Spanish; model replies are requested in the selected language but remain model-generated. Documentation is in English; this README is also available in [Spanish](README.es.md).
 
 ## Quick start
 
@@ -95,7 +95,7 @@ Windows binaries are unsigned. Smart App Control blocks them when it is on, incl
 
 | Setting | Effect |
 |---|---|
-| `DOXITO_VERSION` | Installer release tag, with the `v` prefix (for example `v0.3.3`); default `latest`. Does not pin `doxito update`. |
+| `DOXITO_VERSION` | Installer release tag, with the `v` prefix (for example `v0.4.0`); default `latest`. Does not pin `doxito update`. |
 | `DOXITO_INSTALL_BASE_URL` | Release mirror; default `https://github.com/alefiengo/doxito/releases`. Assets use `latest/download/<asset>` or `download/<tag>/<asset>`. A custom mirror must also serve `<base>/latest` as JSON with a stable `tag_name` for `doxito update`; the default uses the GitHub releases API. The URL must use HTTPS, or plain HTTP only for `localhost`, `[::1]` or a `127.x.y.z` address, and must not contain credentials or `@` before the path. |
 | `DOXITO_ALLOW_ROOT=1` | Unix installer-only root override. |
 
@@ -104,11 +104,11 @@ Assets are `doxito-<os>-<arch>`, with `.exe` on Windows.
 To install a specific release:
 
 ```sh
-DOXITO_VERSION=v0.3.3 sh ./install.sh
+DOXITO_VERSION=v0.4.0 sh ./install.sh
 ```
 
 ```powershell
-$env:DOXITO_VERSION = 'v0.3.3'
+$env:DOXITO_VERSION = 'v0.4.0'
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
@@ -290,7 +290,7 @@ Doxito has no telemetry, analytics or crash reporting. It contacts GitHub only w
 
 With no model configured, ordinary conversation contacts the engine only. Reachability probes do not check credentials or model availability.
 
-When a model is active, requests include system instructions and tool schemas, sanitized questions and bounded recent history, and bounded tool results. Tool results can include container names, short IDs, image references, lifecycle and health facts, diagnoses, engine metadata, resource summaries, usage, events and action decisions or observations. Recognized inventory questions send the same inventory results Doxito displays before the model answers.
+When a model is active, requests include system instructions and tool schemas, sanitized questions and bounded recent history, and bounded tool results. Tool results can include container names, short IDs, image references, tags and digests, image sizes and declared volume paths, Compose project and service names, port bindings with their host addresses, lifecycle and health facts, diagnoses, engine metadata, resource summaries, usage, events and action decisions or observations. Recognized inventory questions send the same inventory results Doxito displays before the model answers.
 
 Remote requests require configuration permission and session consent for the destination. Log excerpts require separate log permission; print mode uses `--allow-remote` and `--share-logs`. Loopback providers need no consent dialog and can receive logs. A loopback server may forward data elsewhere; Doxito cannot verify where it ultimately goes. Providers may retain data under policies Doxito does not verify.
 

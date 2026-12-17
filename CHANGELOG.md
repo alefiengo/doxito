@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0 — 2026-12-17
+
+### Added
+
+- Three new read tools for the model: `compose_projects` (your Compose projects and the state of each service's container), `inspect_image` (an image's tags, digests, size, declared volumes and the containers that run it, including containers created from a digest or from a tag that has since moved) and `list_ports` (which containers publish or expose a port). Questions such as "is my stack up?", "can I delete this image?" or "what is using port 5432?" are answered without a round per container. These tools only read; they never act.
+- New `[llm]` settings `max_tool_rounds` (1–50, default 12) and `max_output_tokens` (256–128000, default 8192). Guided setup keeps them when it rewrites the file.
+
+### Changed
+
+- When the model is still calling tools after its last round, Doxito asks it once more for a final answer based on what it already checked, instead of switching to the local assistant. The turn switches only if that request also returns only tool calls, with a notice that names the round limit.
+- More than eight tool calls in one round no longer fail the turn: the first eight run and the model is told why the rest did not.
+- Model requests are retried up to twice on rate limits (HTTP 429), server errors (500, 502, 503, 529) and dropped connections, with backoff, honoring the server's `Retry-After` when it is 10 seconds or less. Timeouts, rejected requests, authentication failures, refused connections, unknown hosts and certificate errors are not retried, and a streamed answer is never retried once it has started.
+- `timeout` now limits each model request in print mode (`-p`, `--resume`) and in TUI turns answered without streaming, instead of the whole turn. A diagnosis made of several quick rounds is no longer cut after one timeout and handed to the local assistant. A turn allows one timeout per request it may make (14 × `timeout` by default).
+- The model reads what a question needs before answering, such as a failed container's logs when you share them, instead of asking whether it should. Reading never changes anything, and every action still needs your approval.
+
 ## 0.3.3 — 2026-12-08
 
 ### Fixed
