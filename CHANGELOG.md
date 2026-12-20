@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.1 — 2026-12-20
+
+### Fixed
+
+- Asking for "a container" by a name that does not exist, such as "levanta un contenedor hola mundo" or "start a hello-world container", now proposes creating a new container instead of starting one you already have. With only the local assistant, Doxito explains how to ask for it. Asking to start an existing container by name ("levanta web", "levanta un contenedor web") works as before.
+- Doxito no longer opens a dialog to start, stop, restart or remove a container your request did not name or point to; the model is told why and asked to use the container you meant, or to create a new one. Requests that refer to the previous answer ("arráncalo", "restart it", "start it again") and requests that describe containers by state, image or Compose service ("stop the running containers", "restart the postgres container") work as before.
+- When your request already gives what an action needs, the model proposes it directly, since the approval dialog is the confirmation, instead of asking you to confirm in the chat. If something is missing, such as the image, it asks only for that.
+- Questions such as "which port will this container use when I start it?" are answered for stopped containers: Doxito reports the port bindings a container will request when it starts, separately from the bindings in use now.
+- The model no longer states that a container was stopped with a given signal unless engine events show it.
+- The notice for a name that is not in the engine now says so plainly (no container, image, volume or network has that name).
+
+### Added
+
+- The approval dialog shows the request that led to the proposal ("Your request"), with credentials hidden, so a proposal that does not match what you asked is easy to spot before you confirm.
+
 ## 0.4.0 — 2026-12-17
 
 ### Added

@@ -8,7 +8,7 @@ Doxito is an AI agent for Docker in your terminal: ask in plain language, it inv
 
 *Real demo-mode output with a Claude model (`claude-sonnet-5-5`) and sample data.*
 
-The current version is **0.4.0** (2026-12-17). The interface supports English and Spanish; model replies are requested in the selected language but remain model-generated. Documentation is in English; this README is also available in [Spanish](README.es.md).
+The current version is **0.4.1** (2026-12-20). The interface supports English and Spanish; model replies are requested in the selected language but remain model-generated. Documentation is in English; this README is also available in [Spanish](README.es.md).
 
 ## Quick start
 
@@ -95,7 +95,7 @@ Windows binaries are unsigned. Smart App Control blocks them when it is on, incl
 
 | Setting | Effect |
 |---|---|
-| `DOXITO_VERSION` | Installer release tag, with the `v` prefix (for example `v0.4.0`); default `latest`. Does not pin `doxito update`. |
+| `DOXITO_VERSION` | Installer release tag, with the `v` prefix (for example `v0.4.1`); default `latest`. Does not pin `doxito update`. |
 | `DOXITO_INSTALL_BASE_URL` | Release mirror; default `https://github.com/alefiengo/doxito/releases`. Assets use `latest/download/<asset>` or `download/<tag>/<asset>`. A custom mirror must also serve `<base>/latest` as JSON with a stable `tag_name` for `doxito update`; the default uses the GitHub releases API. The URL must use HTTPS, or plain HTTP only for `localhost`, `[::1]` or a `127.x.y.z` address, and must not contain credentials or `@` before the path. |
 | `DOXITO_ALLOW_ROOT=1` | Unix installer-only root override. |
 
@@ -104,11 +104,11 @@ Assets are `doxito-<os>-<arch>`, with `.exe` on Windows.
 To install a specific release:
 
 ```sh
-DOXITO_VERSION=v0.4.0 sh ./install.sh
+DOXITO_VERSION=v0.4.1 sh ./install.sh
 ```
 
 ```powershell
-$env:DOXITO_VERSION = 'v0.4.0'
+$env:DOXITO_VERSION = 'v0.4.1'
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
